@@ -416,7 +416,6 @@ impl MainWindow {
             let active = index == self.workspace_bar.active;
             let show_close = active && self.workspace_bar.tabs.len() > 1;
             let label = self.workspace_label(tab.current(), cx);
-            let fade_title = show_close && label.chars().count() > 16;
             let tab_element = div()
                 .id(("workspace-tab", index))
                 .h(px(CHROME_CONTROL_SIZE))
@@ -446,16 +445,14 @@ impl MainWindow {
                 .child(
                     div().flex_1().min_w_0().pr(px(14.0)).child(
                         div()
+                            .w_full()
                             .min_w_0()
                             .overflow_hidden()
                             .whitespace_nowrap()
-                            .when(fade_title, |title| {
-                                title.overflow_hidden().overflow_fade(gpui::Edges {
-                                    right: px(18.0).into(),
-                                    ..Default::default()
-                                })
+                            .overflow_fade(gpui::Edges {
+                                right: px(18.0).into(),
+                                ..Default::default()
                             })
-                            .when(!fade_title, |title| title.text_ellipsis())
                             .child(label),
                     ),
                 )
@@ -476,7 +473,7 @@ impl MainWindow {
                             .child(
                                 svg()
                                     .data(include_bytes!("../../../assets/icons/close.svg"))
-                                    .size(px(CHROME_ICON_SIZE))
+                                    .size(px(14.0))
                                     .text_color(text),
                             )
                             .on_click(cx.listener(move |this, _, _, cx| {
