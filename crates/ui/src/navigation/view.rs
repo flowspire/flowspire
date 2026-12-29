@@ -144,7 +144,7 @@ impl Navigation {
             .items_center()
             .gap(px(8.0))
             .pt(px(12.0))
-            .pb(px(12.0))
+            .pb(px(((RAIL_WIDTH * factor - RAIL_BUTTON_SIZE) / 2.0).max(0.0)))
             .bg(rail_surface);
 
         for (index, (_, item)) in contributions.iter().enumerate() {
