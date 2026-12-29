@@ -1,14 +1,16 @@
 //! Workspace tabs, destination history, and search.
 
 use gpui::prelude::*;
-use gpui::{div, px, rgb, svg, Context, Entity, IntoElement, Window};
+use gpui::{div, px, rgb, svg, Animation, AnimationExt, Context, Entity, IntoElement, Window};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use std::{cell::Cell, rc::Rc, time::Duration};
 
 use crate::design::{COLOR_BORDER, COLOR_HOVER, COLOR_SELECTED, COLOR_TEXT, COLOR_TEXT_MUTED};
 use crate::window::MainWindow;
 
 pub(crate) const BAR_HEIGHT: f32 = 70.0;
 const TOOL_ROW: f32 = 38.0;
+const TAB_CLOSE_DURATION: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Location {
@@ -22,6 +24,7 @@ pub(crate) struct Location {
 struct Tab {
     history: Vec<Location>,
     position: usize,
+    width: Rc<Cell<f32>>,
 }
 
 impl Tab {
@@ -29,6 +32,7 @@ impl Tab {
         Self {
             history: vec![location],
             position: 0,
+            width: Rc::new(Cell::new(0.0)),
         }
     }
 
@@ -48,6 +52,7 @@ impl Tab {
 pub(crate) struct WorkspaceBar {
     tabs: Vec<Tab>,
     active: usize,
+    closing: Option<usize>,
     input: Entity<InputState>,
     query: String,
     search_open: bool,
@@ -76,6 +81,7 @@ impl WorkspaceBar {
         Self {
             tabs: vec![Tab::new(Location::default())],
             active: 0,
+            closing: None,
             input,
             query: String::new(),
             search_open: false,
@@ -157,9 +163,27 @@ impl MainWindow {
     }
 
     fn close_workspace_tab(&mut self, index: usize, cx: &mut Context<Self>) {
-        if self.workspace_bar.tabs.len() == 1 || index >= self.workspace_bar.tabs.len() {
+        if self.workspace_bar.closing.is_some()
+            || self.workspace_bar.tabs.len() == 1
+            || index >= self.workspace_bar.tabs.len()
+        {
             return;
         }
+        if cx.reduce_motion() {
+            self.finish_close_workspace_tab(index, cx);
+            return;
+        }
+        self.workspace_bar.closing = Some(index);
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(TAB_CLOSE_DURATION).await;
+            let _ = this.update(cx, |this, cx| this.finish_close_workspace_tab(index, cx));
+        })
+        .detach();
+    }
+
+    fn finish_close_workspace_tab(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.workspace_bar.closing = None;
         self.workspace_bar.tabs.remove(index);
         let active = self.workspace_bar.active;
         let next = if index < active {
@@ -288,7 +312,6 @@ impl MainWindow {
             .id("workspace-tab-strip")
             .flex()
             .items_center()
-            .gap(px(4.0))
             .min_w_0()
             .flex_1()
             .overflow_x_scroll();
@@ -297,72 +320,109 @@ impl MainWindow {
             let show_close = active && self.workspace_bar.tabs.len() > 1;
             let label = self.workspace_label(tab.current(), cx);
             let fade_title = show_close && label.chars().count() > 16;
-            tabs = tabs.child(
+            let tab_element = div()
+                .id(("workspace-tab", index))
+                .h(px(24.0))
+                .flex_shrink_0()
+                .min_w_0()
+                .max_w(px(180.0))
+                .when(self.workspace_bar.closing == Some(index), |tab| {
+                    tab.w_full()
+                })
+                .relative()
+                .flex()
+                .items_center()
+                .gap(px(5.0))
+                .pl(px(6.0))
+                .pr(px(8.0))
+                .rounded(px(7.0))
+                .bg(if active { selected } else { surface })
+                .hover(|style| style.bg(hover))
+                .cursor_pointer()
+                .text_size(px(12.0))
+                .text_color(if active { text } else { muted })
+                .on_click(cx.listener(move |this, _, _, cx| this.switch_workspace_tab(index, cx)))
+                .child(
+                    svg()
+                        .data(workspace_tab_icon(tab.current()))
+                        .size(px(14.0))
+                        .flex_shrink_0()
+                        .text_color(if active { text } else { muted }),
+                )
+                .child(
+                    div().min_w_0().pr(px(14.0)).child(
+                        div()
+                            .min_w_0()
+                            .whitespace_nowrap()
+                            .when(fade_title, |title| {
+                                title.overflow_hidden().overflow_fade(gpui::Edges {
+                                    right: px(18.0).into(),
+                                    ..Default::default()
+                                })
+                            })
+                            .when(!fade_title, |title| title.text_ellipsis())
+                            .child(label),
+                    ),
+                )
+                .when(show_close, |row| {
+                    row.child(
+                        div()
+                            .id(("close-workspace-tab", index))
+                            .absolute()
+                            .right(px(6.0))
+                            .top_0()
+                            .h_full()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .w(px(14.0))
+                            .cursor_pointer()
+                            .aria_label("Close tab")
+                            .child("×")
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                this.close_workspace_tab(index, cx)
+                            })),
+                    )
+                });
+            let tab_slot = if self.workspace_bar.closing == Some(index) {
+                let width = tab.width.get().max(4.0);
                 div()
-                    .id(("workspace-tab", index))
+                    .id(("closing-tab-slot", index))
+                    .relative()
                     .h(px(24.0))
+                    .overflow_hidden()
                     .flex_shrink_0()
-                    .min_w_0()
-                    .max_w(px(180.0))
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .right_0()
+                            .w(px((width - 4.0).max(0.0)))
+                            .child(tab_element),
+                    )
+                    .with_animation(
+                        ("close-tab-animation", index),
+                        Animation::new(TAB_CLOSE_DURATION).with_max_fps(60.0),
+                        move |slot, progress| {
+                            let eased = progress * progress * (3.0 - 2.0 * progress);
+                            slot.w(px(width * (1.0 - eased)))
+                        },
+                    )
+                    .into_any_element()
+            } else {
+                let width = tab.width.clone();
+                div()
+                    .id(("tab-slot", index))
                     .relative()
                     .flex()
-                    .items_center()
-                    .gap(px(5.0))
-                    .pl(px(6.0))
-                    .pr(px(8.0))
-                    .rounded(px(7.0))
-                    .bg(if active { selected } else { surface })
-                    .hover(|style| style.bg(hover))
-                    .cursor_pointer()
-                    .text_size(px(12.0))
-                    .text_color(if active { text } else { muted })
-                    .on_click(
-                        cx.listener(move |this, _, _, cx| this.switch_workspace_tab(index, cx)),
-                    )
-                    .child(
-                        svg()
-                            .data(workspace_tab_icon(tab.current()))
-                            .size(px(14.0))
-                            .flex_shrink_0()
-                            .text_color(if active { text } else { muted }),
-                    )
-                    .child(
-                        div().min_w_0().pr(px(14.0)).child(
-                            div()
-                                .min_w_0()
-                                .whitespace_nowrap()
-                                .when(fade_title, |title| {
-                                    title.overflow_hidden().overflow_fade(gpui::Edges {
-                                        right: px(18.0).into(),
-                                        ..Default::default()
-                                    })
-                                })
-                                .when(!fade_title, |title| title.text_ellipsis())
-                                .child(label),
-                        ),
-                    )
-                    .when(show_close, |row| {
-                        row.child(
-                            div()
-                                .id(("close-workspace-tab", index))
-                                .absolute()
-                                .right(px(6.0))
-                                .top_0()
-                                .h_full()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .w(px(14.0))
-                                .cursor_pointer()
-                                .aria_label("Close tab")
-                                .child("×")
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    cx.stop_propagation();
-                                    this.close_workspace_tab(index, cx)
-                                })),
-                        )
-                    }),
-            );
+                    .flex_shrink_0()
+                    .pr(px(4.0))
+                    .on_prepaint(move |layout, _, _| width.set(layout.bounds.size.width.into()))
+                    .child(tab_element)
+                    .into_any_element()
+            };
+            tabs = tabs.child(tab_slot);
         }
         div()
             .id("workspace-browser-bar")
