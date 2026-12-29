@@ -443,18 +443,22 @@ impl MainWindow {
                         .text_color(if active { text } else { muted }),
                 )
                 .child(
-                    div().flex_1().min_w_0().pr(px(14.0)).child(
-                        div()
-                            .w_full()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .overflow_fade(gpui::Edges {
-                                right: px(18.0).into(),
-                                ..Default::default()
-                            })
-                            .child(label),
-                    ),
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .pr(px(if show_close { 14.0 } else { 0.0 }))
+                        .child(
+                            div()
+                                .w_full()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .overflow_fade(gpui::Edges {
+                                    right: px(if show_close { 18.0 } else { 8.0 }).into(),
+                                    ..Default::default()
+                                })
+                                .child(label),
+                        ),
                 )
                 .when(show_close, |row| {
                     row.child(
