@@ -296,6 +296,7 @@ impl MainWindow {
             let active = index == self.workspace_bar.active;
             let show_close = active && self.workspace_bar.tabs.len() > 1;
             let label = self.workspace_label(tab.current(), cx);
+            let fade_title = show_close && label.chars().count() > 16;
             tabs = tabs.child(
                 div()
                     .id(("workspace-tab", index))
@@ -326,18 +327,19 @@ impl MainWindow {
                             .text_color(if active { text } else { muted }),
                     )
                     .child(
-                        div()
-                            .min_w_0()
-                            .whitespace_nowrap()
-                            .pr(px(8.0))
-                            .when(show_close, |title| {
-                                title.overflow_hidden().overflow_fade(gpui::Edges {
-                                    right: px(24.0).into(),
-                                    ..Default::default()
+                        div().min_w_0().pr(px(14.0)).child(
+                            div()
+                                .min_w_0()
+                                .whitespace_nowrap()
+                                .when(fade_title, |title| {
+                                    title.overflow_hidden().overflow_fade(gpui::Edges {
+                                        right: px(18.0).into(),
+                                        ..Default::default()
+                                    })
                                 })
-                            })
-                            .when(!show_close, |title| title.text_ellipsis())
-                            .child(label),
+                                .when(!fade_title, |title| title.text_ellipsis())
+                                .child(label),
+                        ),
                     )
                     .when(show_close, |row| {
                         row.child(
