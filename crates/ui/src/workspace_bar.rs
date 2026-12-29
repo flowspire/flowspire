@@ -10,7 +10,7 @@ use crate::window::MainWindow;
 
 pub(crate) const BAR_HEIGHT: f32 = 70.0;
 const TOOL_ROW: f32 = 38.0;
-const TAB_CLOSE_DURATION: Duration = Duration::from_millis(200);
+const TAB_TRANSITION_DURATION: Duration = Duration::from_millis(150);
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Location {
@@ -25,6 +25,7 @@ struct Tab {
     history: Vec<Location>,
     position: usize,
     width: Rc<Cell<f32>>,
+    opening: bool,
 }
 
 impl Tab {
@@ -33,6 +34,7 @@ impl Tab {
             history: vec![location],
             position: 0,
             width: Rc::new(Cell::new(0.0)),
+            opening: false,
         }
     }
 
@@ -176,10 +178,43 @@ impl MainWindow {
         self.workspace_bar.closing = Some(index);
         cx.notify();
         cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(TAB_CLOSE_DURATION).await;
+            cx.background_executor()
+                .timer(TAB_TRANSITION_DURATION)
+                .await;
             let _ = this.update(cx, |this, cx| this.finish_close_workspace_tab(index, cx));
         })
         .detach();
+    }
+
+    fn new_workspace_tab(&mut self, cx: &mut Context<Self>) {
+        let mut tab = Tab::new(Location::default());
+        tab.opening = !cx.reduce_motion();
+        // The first visible frame uses a fallback until the tab is laid out.
+        tab.width.set(120.0);
+        let width = tab.width.clone();
+        let animate = tab.opening;
+        self.workspace_bar.tabs.push(tab);
+        let index = self.workspace_bar.tabs.len() - 1;
+        self.switch_workspace_tab(index, cx);
+        if animate {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(TAB_TRANSITION_DURATION)
+                    .await;
+                let _ = this.update(cx, |this, cx| {
+                    if let Some(tab) = this
+                        .workspace_bar
+                        .tabs
+                        .iter_mut()
+                        .find(|tab| Rc::ptr_eq(&tab.width, &width))
+                    {
+                        tab.opening = false;
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
+        }
     }
 
     fn finish_close_workspace_tab(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -320,8 +355,12 @@ impl MainWindow {
             let show_close = active && self.workspace_bar.tabs.len() > 1;
             let label = self.workspace_label(tab.current(), cx);
             let fade_title = show_close && label.chars().count() > 16;
+            let measured_width = tab.width.clone();
             let tab_element = div()
                 .id(("workspace-tab", index))
+                .on_prepaint(move |layout, _, _| {
+                    measured_width.set(f32::from(layout.bounds.size.width) + 4.0)
+                })
                 .h(px(24.0))
                 .flex_shrink_0()
                 .min_w_0()
@@ -403,22 +442,48 @@ impl MainWindow {
                     )
                     .with_animation(
                         ("close-tab-animation", index),
-                        Animation::new(TAB_CLOSE_DURATION).with_max_fps(60.0),
+                        Animation::new(TAB_TRANSITION_DURATION),
                         move |slot, progress| {
-                            let eased = progress * progress * (3.0 - 2.0 * progress);
+                            let eased = 1.0 - (1.0 - progress).powi(3);
                             slot.w(px(width * (1.0 - eased)))
                         },
                     )
                     .into_any_element()
-            } else {
+            } else if tab.opening {
                 let width = tab.width.clone();
+                div()
+                    .id(("opening-tab-slot", index))
+                    .relative()
+                    .h(px(24.0))
+                    .overflow_hidden()
+                    .flex_shrink_0()
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .right_0()
+                            .w(px(184.0))
+                            .flex()
+                            .justify_end()
+                            .pr(px(4.0))
+                            .child(tab_element),
+                    )
+                    .with_animation(
+                        ("open-tab-animation", index),
+                        Animation::new(TAB_TRANSITION_DURATION),
+                        move |slot, progress| {
+                            let eased = 1.0 - (1.0 - progress).powi(3);
+                            slot.w(px(width.get() * eased))
+                        },
+                    )
+                    .into_any_element()
+            } else {
                 div()
                     .id(("tab-slot", index))
                     .relative()
                     .flex()
                     .flex_shrink_0()
                     .pr(px(4.0))
-                    .on_prepaint(move |layout, _, _| width.set(layout.bounds.size.width.into()))
                     .child(tab_element)
                     .into_any_element()
             };
@@ -575,9 +640,7 @@ impl MainWindow {
                             .aria_label("New tab")
                             .child("+")
                             .on_click(cx.listener(|this, _, _, cx| {
-                                this.workspace_bar.tabs.push(Tab::new(Location::default()));
-                                let index = this.workspace_bar.tabs.len() - 1;
-                                this.switch_workspace_tab(index, cx);
+                                this.new_workspace_tab(cx);
                             })),
                     ),
             )
