@@ -650,6 +650,7 @@ impl MainWindow {
                             .items_center()
                             .gap(px(6.0))
                             .rounded(px(8.0))
+                            .overflow_hidden()
                             .bg(if light { rgb(0xffffff) } else { rgb(0x303136) })
                             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
                                 match event.keystroke.key.to_lowercase().as_str() {
@@ -667,12 +668,15 @@ impl MainWindow {
                                 svg()
                                     .data(include_bytes!("../../../assets/icons/search.svg"))
                                     .size(px(15.0))
+                                    .flex_shrink_0()
                                     .text_color(muted),
                             )
                             .child(
                                 Input::new(&self.workspace_bar.input)
+                                    .appearance(false)
                                     .bordered(false)
-                                    .bg(if light { rgb(0xffffff) } else { rgb(0x303136) })
+                                    .px_0()
+                                    .py_0()
                                     .flex_1()
                                     .min_w_0()
                                     .text_size(px(12.0))
