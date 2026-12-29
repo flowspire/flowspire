@@ -99,8 +99,8 @@ The extension page caches normalized search text, categories, and installed navi
 
 The window toolbar sits above the sidebar and workspace, with the Flowspire
 mark at the top left. It provides independent tabs and back/forward history for
-workspace destinations. Its centered search finds marketplace, settings, local
-contributions, registered navigation entries, and installed extensions. Tabs
+workspace destinations. Its centered global search finds core pages, registered
+navigation and settings entries, and extensions in the loaded catalog. Tabs
 and history are held in memory for the current session.
 
 ## Current feature status

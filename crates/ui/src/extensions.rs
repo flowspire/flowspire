@@ -79,6 +79,16 @@ impl ExtensionsPage {
         self.installed_summaries.clone()
     }
 
+    pub(crate) fn search_catalog(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        self.catalog.iter().map(|item| {
+            (
+                item.id.as_str(),
+                item.name.as_str(),
+                item.description.as_str(),
+            )
+        })
+    }
+
     fn refresh_summaries(&mut self) {
         self.installed_summaries = Arc::new(
             self.catalog

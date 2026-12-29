@@ -10,7 +10,7 @@ use crate::window::MainWindow;
 
 pub(crate) const BAR_HEIGHT: f32 = 70.0;
 const TOOL_ROW: f32 = 38.0;
-const TAB_WIDTH: f32 = 180.0;
+const TAB_WIDTH: f32 = 120.0;
 const TAB_SPACING: f32 = 4.0;
 const TAB_TRANSITION_DURATION: Duration = Duration::from_millis(150);
 
@@ -28,6 +28,13 @@ struct Tab {
     position: usize,
     identity: Rc<()>,
     opening: bool,
+}
+
+struct SearchResult {
+    label: String,
+    category: &'static str,
+    keywords: String,
+    location: Location,
 }
 
 impl Tab {
@@ -60,18 +67,20 @@ pub(crate) struct WorkspaceBar {
     input: Entity<InputState>,
     query: String,
     search_open: bool,
+    selected_result: usize,
     _subscription: gpui::Subscription,
 }
 
 impl WorkspaceBar {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<MainWindow>) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search workspace"));
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Global search"));
         let subscription = cx.subscribe(
             &input,
             |this: &mut MainWindow, input, event: &InputEvent, cx| match event {
                 InputEvent::Change => {
                     this.workspace_bar.query = input.read(cx).value().to_string();
                     this.workspace_bar.search_open = true;
+                    this.workspace_bar.selected_result = 0;
                     cx.notify();
                 }
                 InputEvent::Focus => {
@@ -89,6 +98,7 @@ impl WorkspaceBar {
             input,
             query: String::new(),
             search_open: false,
+            selected_result: 0,
             _subscription: subscription,
         }
     }
@@ -229,62 +239,85 @@ impl MainWindow {
         self.switch_workspace_tab(next, cx);
     }
 
-    fn workspace_destinations(&self, cx: &Context<Self>) -> Vec<(String, Location)> {
+    fn global_search_entries(&self, cx: &Context<Self>) -> Vec<SearchResult> {
         let mut items = vec![
-            ("Marketplace".into(), Location::default()),
-            (
-                "Local contributions".into(),
-                Location {
+            SearchResult {
+                label: "Marketplace".into(),
+                category: "Page",
+                keywords: "extensions".into(),
+                location: Location::default(),
+            },
+            SearchResult {
+                label: "Local contributions".into(),
+                category: "Page",
+                keywords: "extensions".into(),
+                location: Location {
                     local_manager: true,
                     ..Location::default()
                 },
-            ),
-            (
-                "Settings".into(),
-                Location {
+            },
+            SearchResult {
+                label: "Settings".into(),
+                category: "Page",
+                keywords: "preferences".into(),
+                location: Location {
                     primary: 1,
                     ..Location::default()
                 },
-            ),
+            },
         ];
-        for (index, item) in self
-            .extensions_page
-            .read(cx)
-            .installed_summaries()
-            .iter()
-            .enumerate()
-        {
-            items.push((
-                item.name.clone(),
-                Location {
-                    secondary: index + 1,
-                    extension: Some(item.id.clone()),
+        let extensions = self.extensions_page.read(cx);
+        let installed = extensions.installed_summaries();
+        for (id, name, description) in extensions.search_catalog() {
+            items.push(SearchResult {
+                label: name.into(),
+                category: "Extension",
+                keywords: description.into(),
+                location: Location {
+                    secondary: installed
+                        .iter()
+                        .position(|item| item.id == id)
+                        .map_or(0, |i| i + 1),
+                    extension: Some(id.into()),
                     ..Location::default()
                 },
-            ));
+            });
         }
         for (index, (_, item)) in self.contributions.navigation().iter().enumerate() {
-            items.push((
-                item.label.clone(),
-                Location {
+            items.push(SearchResult {
+                label: item.label.clone(),
+                category: "Page",
+                keywords: String::new(),
+                location: Location {
                     primary: index + 2,
                     ..Location::default()
                 },
-            ));
+            });
+        }
+        for (owner, settings) in self.contributions.settings() {
+            items.push(SearchResult {
+                label: settings.title,
+                category: "Setting",
+                keywords: owner.clone(),
+                location: Location {
+                    primary: 1,
+                    settings: Some((owner, settings.page)),
+                    ..Location::default()
+                },
+            });
         }
         items
     }
 
     fn workspace_label(&self, location: &Location, cx: &Context<Self>) -> String {
         if let Some(id) = &location.extension {
-            if let Some(item) = self
+            if let Some((_, name, _)) = self
                 .extensions_page
                 .read(cx)
-                .installed_summaries()
-                .iter()
-                .find(|item| &item.id == id)
+                .search_catalog()
+                .find(|(key, _, _)| *key == id)
             {
-                return item.name.clone();
+                return name.into();
             }
             return id.clone();
         }
@@ -306,16 +339,23 @@ impl MainWindow {
             .unwrap_or_else(|| "Workspace".into())
     }
 
-    fn search_results(&self, cx: &Context<Self>) -> Vec<(String, Location)> {
+    fn search_results(&self, cx: &Context<Self>) -> Vec<SearchResult> {
         let query = self.workspace_bar.query.trim().to_lowercase();
         if query.is_empty() {
             return Vec::new();
         }
-        self.workspace_destinations(cx)
+        let mut results: Vec<_> = self
+            .global_search_entries(cx)
             .into_iter()
-            .filter(|(label, _)| label.to_lowercase().contains(&query))
-            .take(8)
-            .collect()
+            .filter(|item| {
+                let haystack =
+                    format!("{} {} {}", item.label, item.category, item.keywords).to_lowercase();
+                query.split_whitespace().all(|word| haystack.contains(word))
+            })
+            .collect();
+        results.sort_by_key(|item| !item.label.to_lowercase().starts_with(&query));
+        results.truncate(8);
+        results
     }
 
     fn visit_search_result(&mut self, location: Location, cx: &mut Context<Self>) {
@@ -324,8 +364,26 @@ impl MainWindow {
     }
 
     fn submit_workspace_search(&mut self, cx: &mut Context<Self>) {
-        if let Some((_, location)) = self.search_results(cx).into_iter().next() {
-            self.visit_search_result(location, cx);
+        if !self.workspace_bar.search_open {
+            return;
+        }
+        if let Some(result) = self
+            .search_results(cx)
+            .into_iter()
+            .nth(self.workspace_bar.selected_result)
+        {
+            self.visit_search_result(result.location, cx);
+        }
+    }
+
+    fn move_search_selection(&mut self, direction: i32, cx: &mut Context<Self>) {
+        let count = self.search_results(cx).len();
+        if count > 0 {
+            self.workspace_bar.search_open = true;
+            self.workspace_bar.selected_result = (self.workspace_bar.selected_result as i32
+                + direction)
+                .rem_euclid(count as i32) as usize;
+            cx.notify();
         }
     }
 
@@ -584,6 +642,7 @@ impl MainWindow {
                     )
                     .child(
                         div()
+                            .id("global-search-field")
                             .w(px(search_width))
                             .h(px(28.0))
                             .px(px(9.0))
@@ -592,6 +651,18 @@ impl MainWindow {
                             .gap(px(6.0))
                             .rounded(px(8.0))
                             .bg(if light { rgb(0xffffff) } else { rgb(0x303136) })
+                            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+                                match event.keystroke.key.to_lowercase().as_str() {
+                                    "down" => this.move_search_selection(1, cx),
+                                    "up" => this.move_search_selection(-1, cx),
+                                    "escape" if this.workspace_bar.search_open => {
+                                        this.workspace_bar.search_open = false;
+                                        cx.notify();
+                                    }
+                                    _ => return,
+                                }
+                                cx.stop_propagation();
+                            }))
                             .child(
                                 svg()
                                     .data(include_bytes!("../../../assets/icons/search.svg"))
@@ -606,7 +677,7 @@ impl MainWindow {
                                     .min_w_0()
                                     .text_size(px(12.0))
                                     .text_color(text)
-                                    .aria_label("Search workspace"),
+                                    .aria_label("Global search"),
                             ),
                     )
             })
@@ -655,7 +726,7 @@ impl MainWindow {
             .absolute()
             .top(px(crate::design::WINDOW_FRAME_INSET + TOOL_ROW - 1.0))
             .left(px(crate::design::WINDOW_FRAME_INSET + search_left))
-            .w(px(search_width.min(380.0)))
+            .w(px(search_width))
             .p(px(6.0))
             .flex()
             .flex_col()
@@ -667,34 +738,59 @@ impl MainWindow {
             .text_color(rgb(if light { 0x242428 } else { COLOR_TEXT }))
             .occlude();
         menu = menu.child(
-            div().flex().justify_end().child(
-                div()
-                    .id("dismiss-workspace-search")
-                    .px(px(8.0))
-                    .py(px(3.0))
-                    .cursor_pointer()
-                    .aria_label("Dismiss search results")
-                    .child("×")
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.workspace_bar.search_open = false;
-                        cx.notify();
-                    })),
-            ),
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .px(px(8.0))
+                        .text_size(px(11.0))
+                        .text_color(rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED }))
+                        .child("Global search"),
+                )
+                .child(
+                    div()
+                        .id("dismiss-workspace-search")
+                        .px(px(8.0))
+                        .py(px(3.0))
+                        .cursor_pointer()
+                        .aria_label("Dismiss search results")
+                        .child("×")
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.workspace_bar.search_open = false;
+                            cx.notify();
+                        })),
+                ),
         );
         if results.is_empty() {
-            menu = menu.child(div().p(px(8.0)).child("No matching destinations"));
+            menu = menu.child(div().p(px(8.0)).child("No results found"));
         }
-        for (index, (label, location)) in results.into_iter().enumerate() {
+        for (index, result) in results.into_iter().enumerate() {
+            let selected = index == self.workspace_bar.selected_result;
+            let location = result.location;
             menu = menu.child(
                 div()
                     .id(("workspace-result", index))
                     .px(px(10.0))
                     .py(px(7.0))
                     .rounded(px(6.0))
+                    .when(selected, |row| {
+                        row.bg(rgb(if light { 0xe9e9ee } else { COLOR_HOVER }))
+                    })
                     .hover(|style| style.bg(rgb(if light { 0xe9e9ee } else { COLOR_HOVER })))
                     .cursor_pointer()
+                    .flex()
+                    .items_center()
+                    .justify_between()
                     .text_size(px(13.0))
-                    .child(label)
+                    .child(result.label)
+                    .child(
+                        div()
+                            .text_size(px(11.0))
+                            .text_color(rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED }))
+                            .child(result.category),
+                    )
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.visit_search_result(location.clone(), cx)
                     })),
