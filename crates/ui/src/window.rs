@@ -8,9 +8,10 @@ use gpui_kit::component::slider::SliderState;
 
 use crate::contributions::ContributionState;
 use crate::design::{
-    COLOR_FRAME, COLOR_HOVER, COLOR_TEXT, COLOR_WORKSPACE, COLOR_WORKSPACE_OUTLINE,
-    CONTAINER_CORNER_RADIUS, CONTROL_CORNER_RADIUS, RAIL_WIDTH, SIDEBAR_WIDTH, WINDOW_CONTROL_GAP,
-    WINDOW_CONTROL_HEIGHT, WINDOW_CONTROL_WIDTH, WINDOW_FRAME_INSET, WORKSPACE_TITLEBAR_HEIGHT,
+    CHROME_CORNER_RADIUS, COLOR_FRAME, COLOR_HOVER, COLOR_TEXT, COLOR_WORKSPACE,
+    COLOR_WORKSPACE_OUTLINE, CONTAINER_CORNER_RADIUS, RAIL_WIDTH, SIDEBAR_WIDTH,
+    WINDOW_CONTROL_GAP, WINDOW_CONTROL_HEIGHT, WINDOW_CONTROL_WIDTH, WINDOW_FRAME_INSET,
+    WORKSPACE_TITLEBAR_HEIGHT,
 };
 use crate::extensions::ExtensionsPage;
 use crate::navigation::Navigation;
@@ -447,7 +448,7 @@ impl MainWindow {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(px(CONTROL_CORNER_RADIUS))
+                    .rounded(px(CHROME_CORNER_RADIUS))
                     .text_color(chrome_text)
                     .hover(|style| style.bg(chrome_hover))
                     .cursor_pointer()
@@ -458,7 +459,7 @@ impl MainWindow {
                                 env!("CARGO_MANIFEST_DIR"),
                                 "/../../assets/icons/minimize.svg"
                             )))
-                            .size(px(crate::design::CHROME_ICON_SIZE))
+                            .size(px(crate::design::WINDOW_ICON_SIZE))
                             .text_color(chrome_text),
                     )
                     .on_click(cx.listener(|_, _, window, _| window.minimize_window())),
@@ -471,7 +472,7 @@ impl MainWindow {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(px(CONTROL_CORNER_RADIUS))
+                    .rounded(px(CHROME_CORNER_RADIUS))
                     .text_color(chrome_text)
                     .hover(|style| style.bg(chrome_hover))
                     .cursor_pointer()
@@ -486,7 +487,7 @@ impl MainWindow {
                                 env!("CARGO_MANIFEST_DIR"),
                                 "/../../assets/icons/restore.svg"
                             )))
-                            .size(px(crate::design::CHROME_ICON_SIZE))
+                            .size(px(crate::design::WINDOW_ICON_SIZE))
                             .text_color(chrome_text)
                     } else {
                         svg()
@@ -494,7 +495,7 @@ impl MainWindow {
                                 env!("CARGO_MANIFEST_DIR"),
                                 "/../../assets/icons/maximize.svg"
                             )))
-                            .size(px(crate::design::CHROME_ICON_SIZE))
+                            .size(px(crate::design::WINDOW_ICON_SIZE))
                             .text_color(chrome_text)
                     })
                     .on_click(cx.listener(|_, _, window, _| window.zoom_window())),
@@ -507,7 +508,7 @@ impl MainWindow {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(px(CONTROL_CORNER_RADIUS))
+                    .rounded(px(CHROME_CORNER_RADIUS))
                     .text_color(chrome_text)
                     .hover(|style| style.bg(gpui::rgb(0xc42b1c)))
                     .cursor_pointer()
@@ -518,7 +519,7 @@ impl MainWindow {
                                 env!("CARGO_MANIFEST_DIR"),
                                 "/../../assets/icons/close.svg"
                             )))
-                            .size(px(crate::design::CHROME_ICON_SIZE))
+                            .size(px(crate::design::WINDOW_ICON_SIZE))
                             .text_color(chrome_text),
                     )
                     .on_click(cx.listener(|_, _, window, _| window.remove_window())),

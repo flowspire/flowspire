@@ -6,8 +6,8 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use std::{rc::Rc, time::Duration};
 
 use crate::design::{
-    CHROME_CONTROL_SIZE, CHROME_ICON_SIZE, COLOR_BORDER, COLOR_HOVER, COLOR_SELECTED, COLOR_TEXT,
-    COLOR_TEXT_MUTED, CONTROL_CORNER_RADIUS, WORKSPACE_TITLEBAR_HEIGHT,
+    CHROME_CONTROL_SIZE, CHROME_CORNER_RADIUS, CHROME_ICON_SIZE, COLOR_BORDER, COLOR_HOVER,
+    COLOR_SELECTED, COLOR_TEXT, COLOR_TEXT_MUTED, WORKSPACE_TITLEBAR_HEIGHT,
 };
 use crate::window::MainWindow;
 
@@ -429,7 +429,7 @@ impl MainWindow {
                 .gap(px(4.0))
                 .pl(px(8.0))
                 .pr(px(8.0))
-                .rounded(px(CONTROL_CORNER_RADIUS))
+                .rounded(px(CHROME_CORNER_RADIUS))
                 .bg(if active { selected } else { surface })
                 .hover(|style| style.bg(hover))
                 .cursor_pointer()
@@ -609,7 +609,7 @@ impl MainWindow {
                                     .flex()
                                     .items_center()
                                     .justify_center()
-                                    .rounded(px(CONTROL_CORNER_RADIUS))
+                                    .rounded(px(CHROME_CORNER_RADIUS))
                                     .hover(|style| style.bg(hover))
                                     .cursor_pointer()
                                     .aria_label(if self.navigation.context_panel_visible {
@@ -657,7 +657,7 @@ impl MainWindow {
                             .flex()
                             .items_center()
                             .gap(px(4.0))
-                            .rounded(px(CONTROL_CORNER_RADIUS))
+                            .rounded(px(CHROME_CORNER_RADIUS))
                             .overflow_hidden()
                             .bg(if light { rgb(0xffffff) } else { rgb(0x303136) })
                             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
@@ -708,7 +708,7 @@ impl MainWindow {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .rounded(px(CONTROL_CORNER_RADIUS))
+                            .rounded(px(CHROME_CORNER_RADIUS))
                             .text_color(muted)
                             .hover(|style| style.bg(hover))
                             .cursor_pointer()
@@ -833,7 +833,7 @@ fn history_button(
         .flex()
         .items_center()
         .justify_center()
-        .rounded(px(CONTROL_CORNER_RADIUS))
+        .rounded(px(CHROME_CORNER_RADIUS))
         .text_color(color)
         .opacity(if enabled { 1.0 } else { 0.4 })
         .when(enabled, |style| {
