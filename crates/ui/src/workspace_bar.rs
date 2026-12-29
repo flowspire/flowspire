@@ -294,6 +294,7 @@ impl MainWindow {
             .overflow_x_scroll();
         for (index, tab) in self.workspace_bar.tabs.iter().enumerate() {
             let active = index == self.workspace_bar.active;
+            let show_close = active && self.workspace_bar.tabs.len() > 1;
             let label = self.workspace_label(tab.current(), cx);
             tabs = tabs.child(
                 div()
@@ -305,7 +306,8 @@ impl MainWindow {
                     .flex()
                     .items_center()
                     .gap(px(5.0))
-                    .px(px(10.0))
+                    .pl(px(6.0))
+                    .pr(px(8.0))
                     .rounded(px(7.0))
                     .bg(if active { selected } else { surface })
                     .hover(|style| style.bg(hover))
@@ -326,10 +328,19 @@ impl MainWindow {
                         div()
                             .min_w_0()
                             .whitespace_nowrap()
-                            .text_ellipsis()
+                            .when(show_close, |title| {
+                                title
+                                    .overflow_hidden()
+                                    .overflow_fade(gpui::Edges {
+                                        right: px(14.0).into(),
+                                        ..Default::default()
+                                    })
+                                    .pr(px(10.0))
+                            })
+                            .when(!show_close, |title| title.text_ellipsis())
                             .child(label),
                     )
-                    .when(active && self.workspace_bar.tabs.len() > 1, |row| {
+                    .when(show_close, |row| {
                         row.child(
                             div()
                                 .id(("close-workspace-tab", index))
