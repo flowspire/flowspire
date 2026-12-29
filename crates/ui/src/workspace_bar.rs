@@ -3,13 +3,15 @@
 use gpui::prelude::*;
 use gpui::{div, px, rgb, svg, Animation, AnimationExt, Context, Entity, IntoElement, Window};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{rc::Rc, time::Duration};
 
 use crate::design::{COLOR_BORDER, COLOR_HOVER, COLOR_SELECTED, COLOR_TEXT, COLOR_TEXT_MUTED};
 use crate::window::MainWindow;
 
 pub(crate) const BAR_HEIGHT: f32 = 70.0;
 const TOOL_ROW: f32 = 38.0;
+const TAB_WIDTH: f32 = 180.0;
+const TAB_SPACING: f32 = 4.0;
 const TAB_TRANSITION_DURATION: Duration = Duration::from_millis(150);
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -24,7 +26,7 @@ pub(crate) struct Location {
 struct Tab {
     history: Vec<Location>,
     position: usize,
-    width: Rc<Cell<f32>>,
+    identity: Rc<()>,
     opening: bool,
 }
 
@@ -33,7 +35,7 @@ impl Tab {
         Self {
             history: vec![location],
             position: 0,
-            width: Rc::new(Cell::new(0.0)),
+            identity: Rc::new(()),
             opening: false,
         }
     }
@@ -189,9 +191,7 @@ impl MainWindow {
     fn new_workspace_tab(&mut self, cx: &mut Context<Self>) {
         let mut tab = Tab::new(Location::default());
         tab.opening = !cx.reduce_motion();
-        // The first visible frame uses a fallback until the tab is laid out.
-        tab.width.set(120.0);
-        let width = tab.width.clone();
+        let identity = tab.identity.clone();
         let animate = tab.opening;
         self.workspace_bar.tabs.push(tab);
         let index = self.workspace_bar.tabs.len() - 1;
@@ -206,7 +206,7 @@ impl MainWindow {
                         .workspace_bar
                         .tabs
                         .iter_mut()
-                        .find(|tab| Rc::ptr_eq(&tab.width, &width))
+                        .find(|tab| Rc::ptr_eq(&tab.identity, &identity))
                     {
                         tab.opening = false;
                         cx.notify();
@@ -355,19 +355,12 @@ impl MainWindow {
             let show_close = active && self.workspace_bar.tabs.len() > 1;
             let label = self.workspace_label(tab.current(), cx);
             let fade_title = show_close && label.chars().count() > 16;
-            let measured_width = tab.width.clone();
             let tab_element = div()
                 .id(("workspace-tab", index))
-                .on_prepaint(move |layout, _, _| {
-                    measured_width.set(f32::from(layout.bounds.size.width) + 4.0)
-                })
                 .h(px(24.0))
+                .w(px(TAB_WIDTH))
                 .flex_shrink_0()
                 .min_w_0()
-                .max_w(px(180.0))
-                .when(self.workspace_bar.closing == Some(index), |tab| {
-                    tab.w_full()
-                })
                 .relative()
                 .flex()
                 .items_center()
@@ -389,9 +382,10 @@ impl MainWindow {
                         .text_color(if active { text } else { muted }),
                 )
                 .child(
-                    div().min_w_0().pr(px(14.0)).child(
+                    div().flex_1().min_w_0().pr(px(14.0)).child(
                         div()
                             .min_w_0()
+                            .overflow_hidden()
                             .whitespace_nowrap()
                             .when(fade_title, |title| {
                                 title.overflow_hidden().overflow_fade(gpui::Edges {
@@ -425,7 +419,7 @@ impl MainWindow {
                     )
                 });
             let tab_slot = if self.workspace_bar.closing == Some(index) {
-                let width = tab.width.get().max(4.0);
+                let width = TAB_WIDTH + TAB_SPACING;
                 div()
                     .id(("closing-tab-slot", index))
                     .relative()
@@ -437,7 +431,7 @@ impl MainWindow {
                             .absolute()
                             .top_0()
                             .right_0()
-                            .w(px((width - 4.0).max(0.0)))
+                            .w(px(TAB_WIDTH))
                             .child(tab_element),
                     )
                     .with_animation(
@@ -450,7 +444,6 @@ impl MainWindow {
                     )
                     .into_any_element()
             } else if tab.opening {
-                let width = tab.width.clone();
                 div()
                     .id(("opening-tab-slot", index))
                     .relative()
@@ -462,10 +455,10 @@ impl MainWindow {
                             .absolute()
                             .top_0()
                             .right_0()
-                            .w(px(184.0))
+                            .w(px(TAB_WIDTH + TAB_SPACING))
                             .flex()
                             .justify_end()
-                            .pr(px(4.0))
+                            .pr(px(TAB_SPACING))
                             .child(tab_element),
                     )
                     .with_animation(
@@ -473,7 +466,7 @@ impl MainWindow {
                         Animation::new(TAB_TRANSITION_DURATION),
                         move |slot, progress| {
                             let eased = 1.0 - (1.0 - progress).powi(3);
-                            slot.w(px(width.get() * eased))
+                            slot.w(px((TAB_WIDTH + TAB_SPACING) * eased))
                         },
                     )
                     .into_any_element()
@@ -483,7 +476,7 @@ impl MainWindow {
                     .relative()
                     .flex()
                     .flex_shrink_0()
-                    .pr(px(4.0))
+                    .pr(px(TAB_SPACING))
                     .child(tab_element)
                     .into_any_element()
             };
