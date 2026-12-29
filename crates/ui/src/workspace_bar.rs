@@ -468,8 +468,6 @@ impl MainWindow {
                     .flex()
                     .items_center()
                     .gap(px(5.0))
-                    .border_b_1()
-                    .border_color(rgb(COLOR_BORDER))
                     .child(tabs)
                     .child(
                         div()
