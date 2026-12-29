@@ -406,14 +406,9 @@ impl ExtensionsPage {
                     .w(px(card_width))
                     .min_w(px(card_width))
                     .flex_shrink_0()
-                    .child(self.extension_card(
-                        extension,
-                        installed,
-                        surface,
-                        border,
-                        card_width,
-                        cx,
-                    ));
+                    .child(
+                        self.extension_card(extension, installed, surface, border, card_width, cx),
+                    );
                 cards = cards.child(if self.search_edited {
                     card.into_any_element()
                 } else {

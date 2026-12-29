@@ -26,13 +26,16 @@ cargo clippy --workspace --all-targets -- -D warnings
 Both GitHub Actions workflows are manual. In the Actions tab, run **Build beta
 artifacts** to build test archives for Windows x64, macOS Intel, macOS Apple
 Silicon, and Linux x64. The archives are attached to that workflow run for 14
-days and do not create a GitHub Release.
+days and do not create a GitHub Release. Each beta build first runs formatting,
+workspace compilation, tests, and Clippy on Windows.
 
 Run **Build and release** when you are ready to publish a stable version. Enter
 the version without the `v` prefix (for example, `1.0.0`); the workflow builds
 the same platform archives and publishes them in a GitHub Release tagged
 `v1.0.0`. Linux builds install the GPUI system libraries in the workflow; Linux
 users may also need those libraries to run the binary on their distribution.
+The release workflow runs the same code checks before building the platform
+archives. The standalone **CI** workflow is also available for manual checks.
 
 ## GPUI platform requirements
 

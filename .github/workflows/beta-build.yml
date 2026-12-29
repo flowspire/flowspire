@@ -7,8 +7,13 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    name: Run code checks
+    uses: ./.github/workflows/ci.yml
+
   build:
     name: Build beta for ${{ matrix.name }}
+    needs: checks
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
