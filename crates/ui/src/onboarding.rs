@@ -70,7 +70,7 @@ impl MainWindow {
             .w_full()
             .when(step == 1, |this| this.h_full())
             .child(content);
-        let step_content = if direction == 0.0 {
+        let step_content = if direction == 0.0 || cx.reduce_motion() {
             step_content.into_any_element()
         } else {
             step_content

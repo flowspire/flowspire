@@ -89,10 +89,12 @@ GPUI uses native windowing and GPU rendering. The development guide points to th
 1. `crates/app/src/main.rs` calls `application::run()` and prints an error if startup returns one. In non-debug Windows builds, it selects the Windows GUI subsystem.
 2. `application.rs` delegates to `flowspire_ui::window::ApplicationWindow::run()`.
 3. `ApplicationWindow` configures GPUI with the extension HTTP client, reads the OS reduce-motion setting, initializes GPUI Kit, and opens a titlebar-less, resizable window. The initial size is 1120×720 and the minimum is 760×500.
-4. `MainWindow::new` loads `Preferences`, builds `Navigation`, creates layout slider state and the `ExtensionsPage`, and initializes welcome state.
+4. `MainWindow::new` loads `Preferences`, builds `Navigation`, creates layout slider state and the `ExtensionsPage`, and initializes welcome state. The catalog is requested when the marketplace or onboarding extensions step is first shown.
 5. `MainWindow::render` selects the welcome, setup, extension, or empty content surface and builds the custom window chrome and sidebars.
 
 `MainWindow` is the central owner of app-level preferences and shell state. The extension catalog has a separate GPUI entity (`ExtensionsPage`) because it owns search, loading, selected item, download, and install state. `Navigation` owns selected primary/secondary destinations and contextual sidebar visibility/expansion. UI event handlers generally update state through GPUI listeners, persist preference changes through `MainWindow`, and call `cx.notify()` to redraw.
+
+The extension page caches normalized search text, categories, and installed navigation summaries when catalog or installation state changes. Contribution navigation is also cached and refreshed when the registry changes. Welcome artwork is shared, and card entrance animations are limited to the first six cards and respect reduced motion.
 
 ## Current feature status
 

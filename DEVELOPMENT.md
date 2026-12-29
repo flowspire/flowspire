@@ -41,6 +41,20 @@ archives. The standalone **CI** workflow is also available for manual checks.
 
 GPUI uses native windowing and GPU-rendering backends. Follow the GPUI platform setup documentation for Windows, macOS, or Linux before building. Builds must be verified natively on each target platform.
 
+## Measuring application performance
+
+Compare the same screen and window size on the same machine using
+`cargo run --release -p flowspire`. Measure time to the first visible window,
+navigation and search responsiveness, and idle CPU and memory after animations
+finish. Use Task Manager on Windows, Activity Monitor on macOS, or `top` on
+Linux to inspect CPU and memory. Repeat each measurement several times before
+comparing changes. Check both the welcome screen and the extension marketplace.
+
+The welcome artwork is shared through a `OnceLock`, and embedded SVG data uses
+static bytes. GPUI handles rendering and its image cache. Actual frame times
+and memory usage depend on the platform and GPU.
+
+
 ## Adding features
 
 Keep the active application shell in `crates/ui`. Introduce feature modules, shared components, domain logic, persistence, and platform abstractions when an implemented feature needs them. Avoid adding empty crates or placeholder abstractions ahead of their first real use.

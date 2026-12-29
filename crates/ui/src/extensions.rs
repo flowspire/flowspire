@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use gpui::prelude::*;
 use gpui::{
@@ -37,6 +38,7 @@ struct ExtensionInfo {
     logo_url: Option<String>,
     background_url: Option<String>,
     socials: Vec<(String, String)>,
+    search_text: [String; 4],
 }
 
 pub(crate) struct ExtensionNavItem {
@@ -55,26 +57,37 @@ pub(crate) struct ExtensionsPage {
     selected_category: Option<String>,
     downloading: HashSet<String>,
     catalog: Vec<ExtensionInfo>,
+    visible_indices: Vec<usize>,
+    categories: Vec<String>,
+    installed_summaries: Arc<Vec<ExtensionNavItem>>,
     installed: HashSet<String>,
     workspace_width: f32,
     search_input: Entity<InputState>,
     message: Option<String>,
     loading: bool,
+    catalog_requested: bool,
+    reduce_motion: bool,
     _search_subscription: gpui::Subscription,
 }
 
 impl ExtensionsPage {
-    pub(crate) fn installed_summaries(&self) -> Vec<ExtensionNavItem> {
-        self.catalog
-            .iter()
-            .filter(|extension| self.installed.contains(&extension.id))
-            .map(|extension| ExtensionNavItem {
-                id: extension.id.clone(),
-                name: extension.name.clone(),
-                description: extension.description.clone(),
-                logo_url: extension.logo_url.clone(),
-            })
-            .collect()
+    pub(crate) fn installed_summaries(&self) -> Arc<Vec<ExtensionNavItem>> {
+        self.installed_summaries.clone()
+    }
+
+    fn refresh_summaries(&mut self) {
+        self.installed_summaries = Arc::new(
+            self.catalog
+                .iter()
+                .filter(|extension| self.installed.contains(&extension.id))
+                .map(|extension| ExtensionNavItem {
+                    id: extension.id.clone(),
+                    name: extension.name.clone(),
+                    description: extension.description.clone(),
+                    logo_url: extension.logo_url.clone(),
+                })
+                .collect(),
+        );
     }
 
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -85,11 +98,12 @@ impl ExtensionsPage {
                 if matches!(event, InputEvent::Change) {
                     this.query = input.read(cx).value().to_string();
                     this.search_edited = true;
+                    this.refresh_visible();
                     cx.notify();
                 }
             });
 
-        let mut page = Self {
+        Self {
             selected_extension: None,
             query: String::new(),
             search_edited: false,
@@ -98,15 +112,36 @@ impl ExtensionsPage {
             selected_category: None,
             downloading: HashSet::new(),
             catalog: Vec::new(),
+            visible_indices: Vec::new(),
+            categories: Vec::new(),
+            installed_summaries: Arc::default(),
             installed: load_installed(),
             workspace_width: 0.0,
             search_input,
             message: None,
-            loading: true,
+            loading: false,
+            catalog_requested: false,
+            reduce_motion: cx.reduce_motion(),
             _search_subscription: search_subscription,
-        };
-        page.fetch_catalog(cx);
-        page
+        }
+    }
+
+    pub(crate) fn catalog_requested(&self) -> bool {
+        self.catalog_requested
+    }
+
+    pub(crate) fn ensure_catalog(&mut self, cx: &mut Context<Self>) {
+        if !self.catalog_requested {
+            self.catalog_requested = true;
+            self.fetch_catalog(cx);
+            cx.notify();
+        }
+    }
+
+    pub(crate) fn needs_layout(&self, width: f32, onboarding: bool, light: bool) -> bool {
+        (self.workspace_width - width).abs() > 1.0
+            || self.onboarding != onboarding
+            || self.light != light
     }
 
     pub(crate) fn show_marketplace(&mut self, cx: &mut Context<Self>) {
@@ -122,15 +157,14 @@ impl ExtensionsPage {
         light: bool,
         cx: &mut Context<Self>,
     ) {
-        if (self.workspace_width - width).abs() > 1.0
-            || self.onboarding != onboarding
-            || self.light != light
-        {
+        if self.needs_layout(width, onboarding, light) {
+            let leaving_onboarding = self.onboarding && !onboarding;
             self.workspace_width = width;
             self.onboarding = onboarding;
             self.light = light;
-            if !onboarding {
+            if leaving_onboarding {
                 self.selected_category = None;
+                self.refresh_visible();
             }
             cx.notify();
         }
@@ -158,7 +192,17 @@ impl ExtensionsPage {
                 this.loading = false;
                 match result {
                     Ok(catalog) => {
+                        let mut categories: Vec<_> = catalog
+                            .iter()
+                            .map(|item| item.kind.clone())
+                            .collect::<HashSet<_>>()
+                            .into_iter()
+                            .collect();
+                        categories.sort_by_cached_key(|category| category.to_lowercase());
+                        this.categories = categories;
                         this.catalog = catalog;
+                        this.refresh_visible();
+                        this.refresh_summaries();
                         this.message = None;
                     }
                     Err(error) => {
@@ -177,6 +221,7 @@ impl ExtensionsPage {
         } else {
             self.installed.remove(&extension_id);
         }
+        self.refresh_summaries();
 
         self.message = match save_installed(&self.installed) {
             Ok(()) => None,
@@ -242,21 +287,30 @@ impl ExtensionsPage {
         .detach();
     }
 
-    fn visible_extensions(&self) -> Vec<&ExtensionInfo> {
+    fn refresh_visible(&mut self) {
         let query = self.query.trim().to_lowercase();
-        self.catalog
+        self.visible_indices = self
+            .catalog
             .iter()
-            .filter(|extension| {
+            .enumerate()
+            .filter(|(_, extension)| {
                 self.selected_category
                     .as_ref()
                     .is_none_or(|category| extension.kind.eq_ignore_ascii_case(category))
                     && (query.is_empty()
-                        || extension.name.to_lowercase().contains(&query)
-                        || extension.description.to_lowercase().contains(&query)
-                        || extension.kind.to_lowercase().contains(&query)
-                        || extension.author.to_lowercase().contains(&query))
+                        || extension
+                            .search_text
+                            .iter()
+                            .any(|text| text.contains(&query)))
             })
-            .collect()
+            .map(|(index, _)| index)
+            .collect();
+    }
+
+    fn visible_extensions(&self) -> impl ExactSizeIterator<Item = &ExtensionInfo> {
+        self.visible_indices
+            .iter()
+            .map(|&index| &self.catalog[index])
     }
 }
 
@@ -334,14 +388,7 @@ impl ExtensionsPage {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let extensions = self.visible_extensions();
-        let mut categories: Vec<_> = self
-            .catalog
-            .iter()
-            .map(|extension| extension.kind.clone())
-            .collect::<HashSet<_>>()
-            .into_iter()
-            .collect();
-        categories.sort_by_key(|category| category.to_lowercase());
+        let categories = &self.categories;
         let count = extensions.len();
         let available_width = self.workspace_width.max(220.0);
         let columns_for_target = ((available_width + 12.0) / 470.0).round().max(1.0) as usize;
@@ -352,7 +399,7 @@ impl ExtensionsPage {
             .min(max_columns.max(1)) as u16;
         let card_width = (available_width - 12.0 * (columns as f32 - 1.0)) / columns as f32;
         let mut cards = div().w_full().flex().flex_wrap().gap(px(12.0));
-        if self.loading && extensions.is_empty() {
+        if self.loading && count == 0 {
             cards = cards.child(
                 div()
                     .w_full()
@@ -361,7 +408,7 @@ impl ExtensionsPage {
                     .text_color(secondary)
                     .child("Loading extension catalog…"),
             );
-        } else if extensions.is_empty() {
+        } else if count == 0 {
             let (title, detail) = if self.query.trim().is_empty() {
                 (
                     "No extensions found",
@@ -396,7 +443,7 @@ impl ExtensionsPage {
                     ),
             );
         } else {
-            for (index, extension) in extensions.into_iter().enumerate() {
+            for (index, extension) in extensions.enumerate() {
                 let installed = self.installed.contains(&extension.id);
                 let delay = index.min(6) as f32 * 0.035;
                 let duration = std::time::Duration::from_secs_f32(0.22 + delay);
@@ -409,7 +456,7 @@ impl ExtensionsPage {
                     .child(
                         self.extension_card(extension, installed, surface, border, card_width, cx),
                     );
-                cards = cards.child(if self.search_edited {
+                cards = cards.child(if self.search_edited || self.reduce_motion || index >= 6 {
                     card.into_any_element()
                 } else {
                     card.with_animation(
@@ -495,7 +542,7 @@ impl ExtensionsPage {
                             selected_surface,
                             cx,
                         ));
-                    for category in &categories {
+                    for category in categories {
                         let mut chars = category.chars();
                         let label = match chars.next() {
                             Some(first) => {
@@ -595,7 +642,7 @@ impl ExtensionsPage {
                         selected_surface,
                         cx,
                     ));
-                for category in &categories {
+                for category in categories {
                     let mut chars = category.chars();
                     let label = match chars.next() {
                         Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
@@ -667,6 +714,7 @@ impl ExtensionsPage {
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.selected_category = category.clone();
                 this.search_edited = true;
+                this.refresh_visible();
                 cx.notify();
             }))
     }
@@ -1257,6 +1305,7 @@ fn parse_catalog(body: &[u8]) -> anyhow::Result<Vec<ExtensionInfo>> {
             })
             .collect();
         catalog.push(ExtensionInfo {
+            search_text: [name, description, kind, author].map(str::to_lowercase),
             id: id.to_owned(),
             name: name.to_owned(),
             version: version.to_owned(),
