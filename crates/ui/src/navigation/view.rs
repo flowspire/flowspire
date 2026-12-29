@@ -68,6 +68,7 @@ impl Navigation {
         self.secondary_active = index;
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn render(
         &mut self,
         extension_summaries: &[ExtensionNavItem],
@@ -475,6 +476,7 @@ impl Navigation {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn rail_item(
     index: usize,
     label: &str,

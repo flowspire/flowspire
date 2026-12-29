@@ -322,6 +322,7 @@ impl Render for ExtensionsPage {
 }
 
 impl ExtensionsPage {
+    #[allow(clippy::too_many_arguments)]
     fn marketplace_page(
         &self,
         foreground: gpui::Rgba,
@@ -410,9 +411,6 @@ impl ExtensionsPage {
                         installed,
                         surface,
                         border,
-                        foreground,
-                        secondary,
-                        selected_surface,
                         card_width,
                         cx,
                     ));
@@ -678,6 +676,7 @@ impl ExtensionsPage {
             }))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn detail_page(
         &self,
         extension: &ExtensionInfo,
@@ -913,6 +912,7 @@ impl ExtensionsPage {
 }
 
 impl ExtensionsPage {
+    #[allow(clippy::too_many_arguments)]
     fn detail_link(
         &self,
         id: String,
@@ -946,9 +946,6 @@ impl ExtensionsPage {
         is_installed: bool,
         surface: gpui::Rgba,
         border: gpui::Rgba,
-        _foreground: gpui::Rgba,
-        _secondary: gpui::Rgba,
-        _selected_surface: gpui::Rgba,
         card_width: f32,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
