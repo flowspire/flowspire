@@ -1,0 +1,17 @@
+[package]
+name = "flowspire-ui"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+flowspire-contributions = { path = "../contributions" }
+gpui.workspace = true
+gpui_platform.workspace = true
+gpui_kit.workspace = true
+anyhow = "1.0.105"
+futures = "0.3.34"
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls"] }
+rodio = { version = "0.20.1", default-features = false, features = ["wav"] }
+serde_json = "1.0.154"

@@ -1,0 +1,70 @@
+name: Build beta artifacts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build beta for ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            runner: windows-latest
+            asset: windows-x64
+          - name: macOS Apple Silicon
+            runner: macos-latest
+            asset: macos-aarch64
+          - name: macOS Intel
+            runner: macos-15-intel
+            asset: macos-x86_64
+          - name: Linux x64
+            runner: ubuntu-latest
+            asset: linux-x86_64
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev libx11-xcb-dev libxcb-shape0-dev libxcb-xfixes0-dev libvulkan-dev
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build beta binary
+        run: cargo build --locked --release -p flowspire
+
+      - name: Package Windows beta binary
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $package = "Flowspire-beta-${{ github.sha }}-${{ matrix.asset }}"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/Flowspire.exe dist/Flowspire.exe
+          Compress-Archive -Path dist/Flowspire.exe -DestinationPath "$package.zip"
+
+      - name: Package macOS or Linux beta binary
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          package="Flowspire-beta-${GITHUB_SHA}-${{ matrix.asset }}"
+          mkdir -p dist
+          cp target/release/Flowspire dist/Flowspire
+          tar -czf "${package}.tar.gz" -C dist Flowspire
+
+      - name: Upload beta build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flowspire-beta-${{ github.sha }}-${{ matrix.asset }}
+          path: Flowspire-beta-${{ github.sha }}-${{ matrix.asset }}.*
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,26 @@
+[workspace]
+members = [
+    "crates/app",
+    "crates/contributions",
+    "crates/ui",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.95"
+license = "PolyForm-Noncommercial-1.0.0"
+
+[workspace.dependencies]
+gpui = { package = "gpui-ce", version = "0.3" }
+gpui_platform = { package = "gpui_ce_platform", version = "0.3" }
+gpui_kit = { package = "gpui_ce_kit", version = "0.3" }
+
+[profile.dev]
+debug = 1
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+panic = "abort"
+strip = "symbols"

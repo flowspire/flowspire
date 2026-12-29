@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flowspire:extension-manifest:1",
+  "title": "Flowspire extension manifest (draft 1)",
+  "description": "Proposed structural schema. The Flowspire host must perform additional package, signature, compatibility, and permission checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version",
+    "id",
+    "name",
+    "version",
+    "description",
+    "authors",
+    "category",
+    "host",
+    "entrypoint",
+    "permissions",
+    "dependencies",
+    "contributes"
+  ],
+  "properties": {
+    "manifest_version": { "const": 1 },
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120,
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "version": { "$ref": "#/$defs/semver" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "authors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 48,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "icon": { "$ref": "#/$defs/assetPath" },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_version", "api"],
+      "properties": {
+        "min_version": { "$ref": "#/$defs/semver" },
+        "api": { "type": "string", "minLength": 1, "maxLength": 120 }
+      }
+    },
+    "entrypoint": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 240,
+      "pattern": "^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.wasm$"
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "optional"],
+      "properties": {
+        "required": { "$ref": "#/$defs/permissionList" },
+        "optional": { "$ref": "#/$defs/permissionList" }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+      },
+      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 120 }
+    },
+    "contributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pages", "navigation", "settings", "commands", "search"],
+      "properties": {
+        "pages": { "type": "array", "items": { "$ref": "#/$defs/page" } },
+        "navigation": { "type": "array", "items": { "$ref": "#/$defs/navigation" } },
+        "settings": { "type": "array", "items": { "$ref": "#/$defs/settingsPage" } },
+        "commands": { "type": "array", "items": { "$ref": "#/$defs/command" } },
+        "search": { "type": "array", "items": { "$ref": "#/$defs/searchProvider" } }
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "localId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+    },
+    "assetPath": {
+      "type": "string",
+      "maxLength": 240,
+      "pattern": "^assets/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.[A-Za-z0-9]+$"
+    },
+    "permissionList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "storage",
+          "notifications",
+          "network.request",
+          "files.read",
+          "files.write",
+          "clipboard.read",
+          "clipboard.write"
+        ]
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "placement", "page"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "placement": { "enum": ["primary", "contextual", "settings"] },
+        "page": { "$ref": "#/$defs/localId" },
+        "parent": { "$ref": "#/$defs/localId" },
+        "icon": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "order": { "type": "integer", "minimum": -10000, "maximum": 10000 }
+      }
+    },
+    "settingsPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "page"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "page": { "$ref": "#/$defs/localId" }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 300 },
+        "default_shortcut": { "type": "string", "maxLength": 80 }
+      }
+    },
+    "searchProvider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 }
+      }
+    }
+  }
+}
