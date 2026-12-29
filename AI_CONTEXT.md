@@ -97,8 +97,9 @@ GPUI uses native windowing and GPU rendering. The development guide points to th
 
 The extension page caches normalized search text, categories, and installed navigation summaries when catalog or installation state changes. Contribution navigation is also cached and refreshed when the registry changes. Welcome artwork is shared, and card entrance animations are limited to the first six cards and respect reduced motion.
 
-The workspace toolbar provides independent tabs and back/forward history for
-workspace destinations. Its search finds marketplace, settings, local
+The window toolbar sits above the sidebar and workspace, with the Flowspire
+mark at the top left. It provides independent tabs and back/forward history for
+workspace destinations. Its centered search finds marketplace, settings, local
 contributions, registered navigation entries, and installed extensions. Tabs
 and history are held in memory for the current session.
 

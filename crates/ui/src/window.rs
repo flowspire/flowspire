@@ -318,9 +318,6 @@ impl Render for MainWindow {
                     .bg(content_background)
                     .relative()
                     .when(!setup_active, |this| this.flex().flex_col())
-                    .when(!setup_active, |this| {
-                        this.child(self.workspace_bar_view(cx))
-                    })
                     .when(welcome_active, |this| {
                         this.child(
                             div()
@@ -356,127 +353,8 @@ impl Render for MainWindow {
                             .border_1()
                             .border_color(outline),
                     )
-                    .child(
-                        div()
-                            .id("custom-window-chrome")
-                            .absolute()
-                            .top(px(0.))
-                            .right(px(0.))
-                            .when(setup_active, |this| this.left(px(0.0)))
-                            .when(!setup_active, |this| this.w(px(110.0)))
-                            .h(px(WORKSPACE_TITLEBAR_HEIGHT))
-                            .flex()
-                            .items_start()
-                            .gap(px(WINDOW_CONTROL_GAP))
-                            .when(
-                                setup_active && !self.navigation.context_panel_visible,
-                                |this| this.child(div().w(px(40.0)).h_full()),
-                            )
-                            .child(
-                                div()
-                                    .id("window-drag-region")
-                                    .flex_1()
-                                    .h_full()
-                                    .on_mouse_down(
-                                        gpui::MouseButton::Left,
-                                        cx.listener(|_, _, window, _| {
-                                            window.start_window_move();
-                                        }),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .id("window-minimize")
-                                    .w(px(WINDOW_CONTROL_WIDTH))
-                                    .h(px(WINDOW_CONTROL_HEIGHT))
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .rounded(px(CONTROL_CORNER_RADIUS))
-                                    .text_color(gpui::rgb(COLOR_TEXT))
-                                    .hover(|style| style.bg(gpui::rgb(COLOR_HOVER)))
-                                    .cursor_pointer()
-                                    .aria_label("Minimize window")
-                                    .child(
-                                        svg()
-                                            .data(include_bytes!(concat!(
-                                                env!("CARGO_MANIFEST_DIR"),
-                                                "/../../assets/icons/minimize.svg"
-                                            )))
-                                            .size(px(14.))
-                                            .text_color(gpui::rgb(COLOR_TEXT)),
-                                    )
-                                    .on_click(
-                                        cx.listener(|_, _, window, _| window.minimize_window()),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .id("window-maximize")
-                                    .w(px(WINDOW_CONTROL_WIDTH))
-                                    .h(px(WINDOW_CONTROL_HEIGHT))
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .rounded(px(CONTROL_CORNER_RADIUS))
-                                    .text_color(gpui::rgb(COLOR_TEXT))
-                                    .hover(|style| style.bg(gpui::rgb(COLOR_HOVER)))
-                                    .cursor_pointer()
-                                    .aria_label(if window.is_maximized() {
-                                        "Restore window"
-                                    } else {
-                                        "Maximize window"
-                                    })
-                                    .child(if window.is_maximized() {
-                                        svg()
-                                            .data(include_bytes!(concat!(
-                                                env!("CARGO_MANIFEST_DIR"),
-                                                "/../../assets/icons/restore.svg"
-                                            )))
-                                            .size(px(14.))
-                                            .text_color(gpui::rgb(COLOR_TEXT))
-                                    } else {
-                                        svg()
-                                            .data(include_bytes!(concat!(
-                                                env!("CARGO_MANIFEST_DIR"),
-                                                "/../../assets/icons/maximize.svg"
-                                            )))
-                                            .size(px(14.))
-                                            .text_color(gpui::rgb(COLOR_TEXT))
-                                    })
-                                    .on_click(cx.listener(|_, _, window, _| window.zoom_window())),
-                            )
-                            .child(
-                                div()
-                                    .id("window-close")
-                                    .w(px(WINDOW_CONTROL_WIDTH))
-                                    .h(px(WINDOW_CONTROL_HEIGHT))
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .rounded(px(CONTROL_CORNER_RADIUS))
-                                    .text_color(gpui::rgb(COLOR_TEXT))
-                                    .hover(|style| style.bg(gpui::rgb(0xc42b1c)))
-                                    .cursor_pointer()
-                                    .aria_label("Close window")
-                                    .child(
-                                        svg()
-                                            .data(include_bytes!(concat!(
-                                                env!("CARGO_MANIFEST_DIR"),
-                                                "/../../assets/icons/close.svg"
-                                            )))
-                                            .size(px(14.))
-                                            .text_color(gpui::rgb(COLOR_TEXT)),
-                                    )
-                                    .on_click(
-                                        cx.listener(|_, _, window, _| window.remove_window()),
-                                    ),
-                            ),
-                    )
-                    .when(!setup_active, |this| {
-                        this.when_some(self.workspace_search_menu(cx), |this, menu| {
-                            this.child(menu)
-                        })
+                    .when(setup_active, |this| {
+                        this.child(self.window_chrome(window, cx, true))
                     }),
             );
         let mut body = div().flex().flex_1().min_h_0();
@@ -496,6 +374,144 @@ impl Render for MainWindow {
             } else {
                 gpui::rgb(COLOR_TEXT)
             })
+            .when(!setup_active, |this| {
+                this.child(self.workspace_bar_view(window, cx))
+            })
             .child(body)
+            .when(!setup_active, |this| {
+                this.child(self.window_chrome(window, cx, false))
+                    .when_some(self.workspace_search_menu(window, cx), |this, menu| {
+                        this.child(menu)
+                    })
+            })
+    }
+}
+
+impl MainWindow {
+    fn window_chrome(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+        setup_active: bool,
+    ) -> impl IntoElement {
+        div()
+            .id("custom-window-chrome")
+            .absolute()
+            .top(px(if setup_active {
+                0.0
+            } else {
+                WINDOW_FRAME_INSET
+            }))
+            .right(px(if setup_active {
+                0.0
+            } else {
+                WINDOW_FRAME_INSET
+            }))
+            .when(setup_active, |this| this.left(px(0.0)))
+            .when(!setup_active, |this| this.w(px(110.0)))
+            .h(px(WORKSPACE_TITLEBAR_HEIGHT))
+            .flex()
+            .items_start()
+            .gap(px(WINDOW_CONTROL_GAP))
+            .when(
+                setup_active && !self.navigation.context_panel_visible,
+                |this| this.child(div().w(px(40.0)).h_full()),
+            )
+            .child(
+                div()
+                    .id("window-drag-region")
+                    .flex_1()
+                    .h_full()
+                    .on_mouse_down(
+                        gpui::MouseButton::Left,
+                        cx.listener(|_, _, window, _| {
+                            window.start_window_move();
+                        }),
+                    ),
+            )
+            .child(
+                div()
+                    .id("window-minimize")
+                    .w(px(WINDOW_CONTROL_WIDTH))
+                    .h(px(WINDOW_CONTROL_HEIGHT))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(CONTROL_CORNER_RADIUS))
+                    .text_color(gpui::rgb(COLOR_TEXT))
+                    .hover(|style| style.bg(gpui::rgb(COLOR_HOVER)))
+                    .cursor_pointer()
+                    .aria_label("Minimize window")
+                    .child(
+                        svg()
+                            .data(include_bytes!(concat!(
+                                env!("CARGO_MANIFEST_DIR"),
+                                "/../../assets/icons/minimize.svg"
+                            )))
+                            .size(px(14.))
+                            .text_color(gpui::rgb(COLOR_TEXT)),
+                    )
+                    .on_click(cx.listener(|_, _, window, _| window.minimize_window())),
+            )
+            .child(
+                div()
+                    .id("window-maximize")
+                    .w(px(WINDOW_CONTROL_WIDTH))
+                    .h(px(WINDOW_CONTROL_HEIGHT))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(CONTROL_CORNER_RADIUS))
+                    .text_color(gpui::rgb(COLOR_TEXT))
+                    .hover(|style| style.bg(gpui::rgb(COLOR_HOVER)))
+                    .cursor_pointer()
+                    .aria_label(if window.is_maximized() {
+                        "Restore window"
+                    } else {
+                        "Maximize window"
+                    })
+                    .child(if window.is_maximized() {
+                        svg()
+                            .data(include_bytes!(concat!(
+                                env!("CARGO_MANIFEST_DIR"),
+                                "/../../assets/icons/restore.svg"
+                            )))
+                            .size(px(14.))
+                            .text_color(gpui::rgb(COLOR_TEXT))
+                    } else {
+                        svg()
+                            .data(include_bytes!(concat!(
+                                env!("CARGO_MANIFEST_DIR"),
+                                "/../../assets/icons/maximize.svg"
+                            )))
+                            .size(px(14.))
+                            .text_color(gpui::rgb(COLOR_TEXT))
+                    })
+                    .on_click(cx.listener(|_, _, window, _| window.zoom_window())),
+            )
+            .child(
+                div()
+                    .id("window-close")
+                    .w(px(WINDOW_CONTROL_WIDTH))
+                    .h(px(WINDOW_CONTROL_HEIGHT))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(CONTROL_CORNER_RADIUS))
+                    .text_color(gpui::rgb(COLOR_TEXT))
+                    .hover(|style| style.bg(gpui::rgb(0xc42b1c)))
+                    .cursor_pointer()
+                    .aria_label("Close window")
+                    .child(
+                        svg()
+                            .data(include_bytes!(concat!(
+                                env!("CARGO_MANIFEST_DIR"),
+                                "/../../assets/icons/close.svg"
+                            )))
+                            .size(px(14.))
+                            .text_color(gpui::rgb(COLOR_TEXT)),
+                    )
+                    .on_click(cx.listener(|_, _, window, _| window.remove_window())),
+            )
     }
 }

@@ -143,26 +143,7 @@ impl Navigation {
             .gap(px(8.0))
             .pt(px(12.0))
             .pb(px(12.0))
-            .bg(rail_surface)
-            .child(
-                div()
-                    .id("application-brand")
-                    .w(px(34.0))
-                    .h(px(28.0))
-                    .mb(px(13.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(
-                        svg()
-                            .data(include_bytes!(concat!(
-                                env!("CARGO_MANIFEST_DIR"),
-                                "/../../assets/flowspire-mark.svg"
-                            )))
-                            .size(px(22.0))
-                            .text_color(secondary),
-                    ),
-            );
+            .bg(rail_surface);
 
         for (index, (_, item)) in contributions.iter().enumerate() {
             rail = rail.child(rail_item(

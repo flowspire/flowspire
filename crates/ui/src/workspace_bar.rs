@@ -270,7 +270,11 @@ impl MainWindow {
         }
     }
 
-    pub(crate) fn workspace_bar_view(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    pub(crate) fn workspace_bar_view(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let light = self.preferences.light_theme();
         let text = rgb(if light { 0x242428 } else { COLOR_TEXT });
         let muted = rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED });
@@ -340,61 +344,98 @@ impl MainWindow {
             .flex()
             .flex_col()
             .bg(surface)
-            .child(
+            .child({
+                let (search_left, search_width) = search_bounds(window);
                 div()
+                    .relative()
                     .h(px(TOOL_ROW))
                     .flex()
                     .items_center()
-                    .gap(px(5.0))
-                    .px(px(10.0))
+                    .justify_center()
                     .child(
                         div()
-                            .id("workspace-sidebar-toggle")
-                            .size(px(28.0))
+                            .absolute()
+                            .left(px(search_left + search_width + 8.0))
+                            .right(px(112.0))
+                            .h_full()
+                            .on_mouse_down(
+                                gpui::MouseButton::Left,
+                                cx.listener(|_, _, window, _| window.start_window_move()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .left(px(10.0))
                             .flex()
                             .items_center()
-                            .justify_center()
-                            .rounded(px(7.0))
-                            .hover(|style| style.bg(hover))
-                            .cursor_pointer()
-                            .aria_label(if self.navigation.context_panel_visible {
-                                "Hide context sidebar"
-                            } else {
-                                "Show context sidebar"
-                            })
+                            .gap(px(5.0))
                             .child(
-                                svg()
-                                    .data(include_bytes!("../../../assets/icons/panel-left.svg"))
-                                    .size(px(16.0))
-                                    .text_color(muted),
+                                div()
+                                    .id("application-brand")
+                                    .size(px(28.0))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .aria_label("Flowspire")
+                                    .child(
+                                        svg()
+                                            .data(include_bytes!(
+                                                "../../../assets/flowspire-mark.svg"
+                                            ))
+                                            .size(px(22.0))
+                                            .text_color(muted),
+                                    ),
                             )
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.navigation.context_panel_visible =
-                                    !this.navigation.context_panel_visible;
-                                cx.notify();
-                            })),
+                            .child(
+                                div()
+                                    .id("workspace-sidebar-toggle")
+                                    .size(px(28.0))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(px(7.0))
+                                    .hover(|style| style.bg(hover))
+                                    .cursor_pointer()
+                                    .aria_label(if self.navigation.context_panel_visible {
+                                        "Hide context sidebar"
+                                    } else {
+                                        "Show context sidebar"
+                                    })
+                                    .child(
+                                        svg()
+                                            .data(include_bytes!(
+                                                "../../../assets/icons/panel-left.svg"
+                                            ))
+                                            .size(px(16.0))
+                                            .text_color(muted),
+                                    )
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.navigation.context_panel_visible =
+                                            !this.navigation.context_panel_visible;
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(history_button(
+                                "back",
+                                include_bytes!("../../../assets/icons/arrow-left.svg"),
+                                can_back,
+                                muted,
+                                hover,
+                                cx,
+                            ))
+                            .child(history_button(
+                                "forward",
+                                include_bytes!("../../../assets/icons/arrow-right.svg"),
+                                can_forward,
+                                muted,
+                                hover,
+                                cx,
+                            )),
                     )
-                    .child(history_button(
-                        "back",
-                        include_bytes!("../../../assets/icons/arrow-left.svg"),
-                        can_back,
-                        muted,
-                        hover,
-                        cx,
-                    ))
-                    .child(history_button(
-                        "forward",
-                        include_bytes!("../../../assets/icons/arrow-right.svg"),
-                        can_forward,
-                        muted,
-                        hover,
-                        cx,
-                    ))
                     .child(
                         div()
-                            .flex_1()
-                            .min_w_0()
-                            .max_w(px(480.0))
+                            .w(px(search_width))
                             .h(px(28.0))
                             .px(px(9.0))
                             .flex()
@@ -419,12 +460,7 @@ impl MainWindow {
                                     .aria_label("Search workspace"),
                             ),
                     )
-                    .child(div().flex_1().h_full().on_mouse_down(
-                        gpui::MouseButton::Left,
-                        cx.listener(|_, _, window, _| window.start_window_move()),
-                    ))
-                    .child(div().w(px(108.0))),
-            )
+            })
             .child(
                 div()
                     .h(px(32.0))
@@ -458,19 +494,23 @@ impl MainWindow {
             )
     }
 
-    pub(crate) fn workspace_search_menu(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+    pub(crate) fn workspace_search_menu(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement> {
         if !self.workspace_bar.search_open || self.workspace_bar.query.trim().is_empty() {
             return None;
         }
         let results = self.search_results(cx);
         let light = self.preferences.light_theme();
+        let (search_left, search_width) = search_bounds(window);
         let mut menu = div()
             .id("workspace-search-results")
             .absolute()
-            .top(px(36.0))
-            .left(px(111.0))
-            .right(px(10.0))
-            .max_w(px(350.0))
+            .top(px(crate::design::WINDOW_FRAME_INSET + TOOL_ROW - 1.0))
+            .left(px(crate::design::WINDOW_FRAME_INSET + search_left))
+            .w(px(search_width.min(380.0)))
             .p(px(6.0))
             .flex()
             .flex_col()
@@ -550,4 +590,11 @@ fn history_button(
             "Back"
         })
         .child(svg().data(icon).size(px(17.0)).text_color(color))
+}
+
+fn search_bounds(window: &Window) -> (f32, f32) {
+    let width =
+        (window.viewport_size().width.as_f32() - 2.0 * crate::design::WINDOW_FRAME_INSET).max(0.0);
+    let search_width = (width - 340.0).clamp(120.0, 520.0);
+    ((width - search_width) / 2.0, search_width)
 }
