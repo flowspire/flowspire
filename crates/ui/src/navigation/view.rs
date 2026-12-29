@@ -503,7 +503,7 @@ fn rail_item(
         .child(
             svg()
                 .data(icon_data)
-                .size(px(18.0))
+                .size(px(20.0))
                 .text_color(if selected { accent } else { secondary }),
         )
         .on_click(cx.listener(move |this, _, _, cx| {
