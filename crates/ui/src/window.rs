@@ -350,10 +350,7 @@ impl Render for MainWindow {
                             .left(px(0.0))
                             .size_full()
                             .rounded(px(CONTAINER_CORNER_RADIUS))
-                            .border_l_1()
-                            .border_r_1()
-                            .border_b_1()
-                            .when(setup_active, |this| this.border_t_1())
+                            .border_1()
                             .border_color(outline),
                     )
                     .when(setup_active, |this| {
