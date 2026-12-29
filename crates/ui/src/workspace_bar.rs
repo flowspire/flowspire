@@ -383,7 +383,7 @@ impl MainWindow {
                                             .data(include_bytes!(
                                                 "../../../assets/flowspire-mark.svg"
                                             ))
-                                            .size(px(22.0))
+                                            .size(px(16.0))
                                             .text_color(muted),
                                     ),
                             )
