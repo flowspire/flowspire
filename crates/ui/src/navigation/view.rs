@@ -15,6 +15,8 @@ use crate::preferences::{DENSITY_ROWS, FONT_SIZES, LAYOUT_SCALES};
 use crate::window::MainWindow;
 
 const EXTENSIONS_INDEX: usize = 0;
+const RAIL_BUTTON_SIZE: f32 = 34.0;
+const RAIL_ICON_SIZE: f32 = 20.0;
 const NAVIGATION_ITEMS: [(&str, &[u8]); 2] = [
     (
         "Extensions",
@@ -480,8 +482,9 @@ fn rail_item(
 ) -> impl IntoElement {
     div()
         .id(format!("primary-navigation-{index}"))
-        .w(px(34.0))
-        .h(px(34.0))
+        .size(px(RAIL_BUTTON_SIZE))
+        .flex_shrink_0()
+        .p(px((RAIL_BUTTON_SIZE - RAIL_ICON_SIZE) / 2.0))
         .rounded(px(NAVIGATION_ICON_CORNER_RADIUS))
         .flex()
         .items_center()
@@ -503,7 +506,8 @@ fn rail_item(
         .child(
             svg()
                 .data(icon_data)
-                .size(px(20.0))
+                .size(px(RAIL_ICON_SIZE))
+                .flex_shrink_0()
                 .text_color(if selected { accent } else { secondary }),
         )
         .on_click(cx.listener(move |this, _, _, cx| {
