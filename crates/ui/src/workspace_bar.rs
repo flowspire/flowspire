@@ -476,7 +476,8 @@ impl MainWindow {
                             .child(
                                 svg()
                                     .data(include_bytes!("../../../assets/icons/close.svg"))
-                                    .size(px(CHROME_ICON_SIZE)),
+                                    .size(px(CHROME_ICON_SIZE))
+                                    .text_color(text),
                             )
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 cx.stop_propagation();
@@ -566,7 +567,7 @@ impl MainWindow {
                     .child(
                         div()
                             .absolute()
-                            .left(px(search_left + search_width + 8.0))
+                            .left(px(search_left + search_width + CHROME_CONTROL_SIZE + 12.0))
                             .right(px(100.0))
                             .h_full()
                             .on_mouse_down(
@@ -692,18 +693,12 @@ impl MainWindow {
                                     .aria_label("Global search"),
                             ),
                     )
-            })
-            .child(
-                div()
-                    .h(px(TAB_ROW))
-                    .px(px(10.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(4.0))
-                    .child(tabs)
                     .child(
                         div()
                             .id("new-workspace-tab")
+                            .absolute()
+                            .left(px(search_left + search_width + 4.0))
+                            .top(px((TOOL_ROW - CHROME_CONTROL_SIZE) / 2.0))
                             .size(px(CHROME_CONTROL_SIZE))
                             .flex()
                             .items_center()
@@ -713,11 +708,25 @@ impl MainWindow {
                             .hover(|style| style.bg(hover))
                             .cursor_pointer()
                             .aria_label("New tab")
-                            .child(div().text_size(px(18.0)).child("+"))
+                            .child(
+                                svg()
+                                    .data(include_bytes!("../../../assets/icons/add.svg"))
+                                    .size(px(CHROME_ICON_SIZE))
+                                    .text_color(muted),
+                            )
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.new_workspace_tab(cx);
                             })),
-                    ),
+                    )
+            })
+            .child(
+                div()
+                    .h(px(TAB_ROW))
+                    .px(px(10.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(4.0))
+                    .child(tabs),
             )
     }
 
