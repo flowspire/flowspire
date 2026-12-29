@@ -303,6 +303,7 @@ impl MainWindow {
                     .flex_shrink_0()
                     .min_w_0()
                     .max_w(px(180.0))
+                    .relative()
                     .flex()
                     .items_center()
                     .gap(px(5.0))
@@ -328,14 +329,12 @@ impl MainWindow {
                         div()
                             .min_w_0()
                             .whitespace_nowrap()
+                            .pr(px(8.0))
                             .when(show_close, |title| {
-                                title
-                                    .overflow_hidden()
-                                    .overflow_fade(gpui::Edges {
-                                        right: px(14.0).into(),
-                                        ..Default::default()
-                                    })
-                                    .pr(px(10.0))
+                                title.overflow_hidden().overflow_fade(gpui::Edges {
+                                    right: px(24.0).into(),
+                                    ..Default::default()
+                                })
                             })
                             .when(!show_close, |title| title.text_ellipsis())
                             .child(label),
@@ -344,6 +343,14 @@ impl MainWindow {
                         row.child(
                             div()
                                 .id(("close-workspace-tab", index))
+                                .absolute()
+                                .right(px(6.0))
+                                .top_0()
+                                .h_full()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .w(px(14.0))
                                 .cursor_pointer()
                                 .aria_label("Close tab")
                                 .child("×")
