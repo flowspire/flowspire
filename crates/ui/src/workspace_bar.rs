@@ -366,7 +366,11 @@ impl MainWindow {
                     .child(
                         div()
                             .absolute()
-                            .left(px(10.0))
+                            .left(px((crate::design::RAIL_WIDTH
+                                * crate::preferences::LAYOUT_SCALES
+                                    [self.preferences.scale.min(4)]
+                                - 28.0)
+                                / 2.0))
                             .flex()
                             .items_center()
                             .gap(px(5.0))

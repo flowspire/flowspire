@@ -2,8 +2,8 @@
 pub(crate) const CONTAINER_CORNER_RADIUS: f32 = 12.0;
 pub(crate) const CONTROL_CORNER_RADIUS: f32 = 6.0;
 pub(crate) const NAVIGATION_ROW_CORNER_RADIUS: f32 = 7.0;
-pub(crate) const RAIL_WIDTH: f32 = 52.0;
-pub(crate) const SIDEBAR_WIDTH: f32 = 210.0;
+pub(crate) const RAIL_WIDTH: f32 = 46.0;
+pub(crate) const SIDEBAR_WIDTH: f32 = 190.0;
 pub(crate) const WORKSPACE_TITLEBAR_HEIGHT: f32 = 30.0;
 pub(crate) const WINDOW_FRAME_INSET: f32 = 3.0;
 pub(crate) const WINDOW_CONTROL_WIDTH: f32 = 32.0;
