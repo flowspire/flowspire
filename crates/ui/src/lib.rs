@@ -10,3 +10,4 @@ mod onboarding_sound;
 mod preferences;
 mod welcome;
 pub mod window;
+mod workspace_bar;

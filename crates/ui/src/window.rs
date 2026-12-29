@@ -1,27 +1,23 @@
 use gpui::prelude::FluentBuilder;
 use gpui::Styled;
 use gpui::{
-    canvas, div, point, px, size, svg, App, AppContext, Context, InteractiveElement, IntoElement,
-    ParentElement, PathBuilder, Render, StatefulInteractiveElement, Window, WindowBounds,
-    WindowOptions,
+    div, px, size, svg, App, AppContext, Context, InteractiveElement, IntoElement, ParentElement,
+    Render, StatefulInteractiveElement, Window, WindowBounds, WindowOptions,
 };
-use gpui_kit::base::{transition, Easing, Transition};
 use gpui_kit::component::slider::SliderState;
-use std::time::Duration;
 
 use crate::contributions::ContributionState;
 use crate::design::{
-    COLOR_FRAME, COLOR_HOVER, COLOR_TEXT, COLOR_TEXT_MUTED, COLOR_WORKSPACE,
-    COLOR_WORKSPACE_OUTLINE, CONTAINER_CORNER_RADIUS, CONTROL_CORNER_RADIUS,
-    NAVIGATION_ROW_CORNER_RADIUS, RAIL_WIDTH, SIDEBAR_WIDTH, TITLEBAR_INSET_CORNER_RADIUS,
-    WINDOW_CONTROL_GAP, WINDOW_CONTROL_HEIGHT, WINDOW_CONTROL_WIDTH, WINDOW_FRAME_INSET,
-    WINDOW_NOTCH_WIDTH, WORKSPACE_TITLEBAR_HEIGHT,
+    COLOR_FRAME, COLOR_HOVER, COLOR_TEXT, COLOR_WORKSPACE, COLOR_WORKSPACE_OUTLINE,
+    CONTAINER_CORNER_RADIUS, CONTROL_CORNER_RADIUS, RAIL_WIDTH, SIDEBAR_WIDTH, WINDOW_CONTROL_GAP,
+    WINDOW_CONTROL_HEIGHT, WINDOW_CONTROL_WIDTH, WINDOW_FRAME_INSET, WORKSPACE_TITLEBAR_HEIGHT,
 };
 use crate::extensions::ExtensionsPage;
 use crate::navigation::Navigation;
 use crate::onboarding_sound::{self, Sound};
 use crate::preferences::Preferences;
 use crate::welcome::OnboardingAtmosphere;
+use crate::workspace_bar::WorkspaceBar;
 
 pub(crate) const ACCENTS: [u32; 5] = [
     crate::design::COLOR_VIOLET,
@@ -64,6 +60,7 @@ impl ApplicationWindow {
 
 pub(crate) struct MainWindow {
     pub(crate) navigation: Navigation,
+    pub(crate) workspace_bar: WorkspaceBar,
     pub(crate) contributions: ContributionState,
     pub(crate) extensions_page: gpui::Entity<ExtensionsPage>,
     pub(crate) atmosphere: gpui::Entity<OnboardingAtmosphere>,
@@ -118,10 +115,15 @@ impl MainWindow {
         if !preferences.complete && !cx.reduce_motion() {
             Self::schedule_welcome_words(cx, 0);
         }
+        let extensions_page = cx.new(|cx| ExtensionsPage::new(window, cx));
+        cx.observe(&extensions_page, |_, _, cx| cx.notify())
+            .detach();
+        let workspace_bar = WorkspaceBar::new(window, cx);
         Self {
             navigation,
+            workspace_bar,
             contributions: ContributionState::open(),
-            extensions_page: cx.new(|cx| ExtensionsPage::new(window, cx)),
+            extensions_page,
             atmosphere: cx.new(|_| OnboardingAtmosphere),
             preferences,
             layout_sliders,
@@ -197,6 +199,10 @@ impl Render for MainWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let setup_active = !self.preferences.complete;
         let welcome_active = setup_active && !self.welcome_dismissed;
+        if !setup_active {
+            let location = self.workspace_location(cx);
+            self.workspace_bar.visit(location);
+        }
         let layout_scale = crate::preferences::LAYOUT_SCALES[self.preferences.scale.min(4)];
         let navigation_width = RAIL_WIDTH * layout_scale
             + if self.navigation.context_panel_visible {
@@ -313,29 +319,7 @@ impl Render for MainWindow {
                     .relative()
                     .when(!setup_active, |this| this.flex().flex_col())
                     .when(!setup_active, |this| {
-                        this.child(
-                            div()
-                                .id("workspace-titlebar")
-                                .relative()
-                                .w_full()
-                                .h(px(WORKSPACE_TITLEBAR_HEIGHT))
-                                .flex_shrink_0()
-                                .flex()
-                                .items_center()
-                                .px(px(14.0))
-                                .bg(content_background)
-                                .child(
-                                    div()
-                                        .absolute()
-                                        .bottom(px(0.0))
-                                        .left(px(0.0))
-                                        .right(px(
-                                            WINDOW_NOTCH_WIDTH - 2.0 * TITLEBAR_INSET_CORNER_RADIUS
-                                        ))
-                                        .h(px(1.0))
-                                        .bg(outline),
-                                ),
-                        )
+                        this.child(self.workspace_bar_view(cx))
                     })
                     .when(welcome_active, |this| {
                         this.child(
@@ -363,176 +347,31 @@ impl Render for MainWindow {
                         this.child(self.setup_brand()).child(self.setup_button(cx))
                     })
                     .child(
-                        canvas(
-                            move |_bounds, _window, _cx| {},
-                            move |bounds, _, window, _cx| {
-                                let left = bounds.origin.x;
-                                let top = bounds.origin.y;
-                                let right = left + bounds.size.width;
-                                let bottom = top + bounds.size.height;
-                                let radius = px(CONTAINER_CORNER_RADIUS);
-                                let notch_corner_radius = px(TITLEBAR_INSET_CORNER_RADIUS);
-                                let notch_corner_diameter = px(TITLEBAR_INSET_CORNER_RADIUS * 2.0);
-                                let notch_top = top + px(29.5);
-                                let notch_bottom = top + px(45.5);
-                                let notch_right_top = notch_bottom - notch_corner_radius;
-                                let notch_width = px(WINDOW_NOTCH_WIDTH);
-                                let border_color = outline;
-                                let chrome_background = frame_background;
-
-                                if !setup_active {
-                                    // Paint the frame outside the outline using the same
-                                    // curves as the stroke. Rectangular child surfaces can
-                                    // otherwise show through the rounded corners.
-                                    let mut corners = PathBuilder::fill();
-                                    corners.move_to(point(left, top));
-                                    corners.line_to(point(left + radius + px(0.5), top));
-                                    corners.line_to(point(left + radius + px(0.5), top + px(0.5)));
-                                    corners.curve_to(
-                                        point(left + px(0.5), top + radius + px(0.5)),
-                                        point(left + px(0.5), top + px(0.5)),
-                                    );
-                                    corners.line_to(point(left, top + radius + px(0.5)));
-                                    corners.line_to(point(left, top));
-                                    corners.move_to(point(left, bottom));
-                                    corners.line_to(point(left, bottom - radius - px(0.5)));
-                                    corners
-                                        .line_to(point(left + px(0.5), bottom - radius - px(0.5)));
-                                    corners.curve_to(
-                                        point(left + radius + px(0.5), bottom - px(0.5)),
-                                        point(left + px(0.5), bottom - px(0.5)),
-                                    );
-                                    corners.line_to(point(left + radius + px(0.5), bottom));
-                                    corners.line_to(point(left, bottom));
-                                    corners.move_to(point(right, bottom));
-                                    corners.line_to(point(right - radius - px(0.5), bottom));
-                                    corners
-                                        .line_to(point(right - radius - px(0.5), bottom - px(0.5)));
-                                    corners.curve_to(
-                                        point(right - px(0.5), bottom - radius - px(0.5)),
-                                        point(right - px(0.5), bottom - px(0.5)),
-                                    );
-                                    corners.line_to(point(right, bottom - radius - px(0.5)));
-                                    corners.line_to(point(right, bottom));
-                                    corners.move_to(point(right, top));
-                                    corners.line_to(point(right, top + radius + px(0.5)));
-                                    corners.line_to(point(right - px(0.5), top + radius + px(0.5)));
-                                    corners.curve_to(
-                                        point(right - radius - px(0.5), top + px(0.5)),
-                                        point(right - px(0.5), top + px(0.5)),
-                                    );
-                                    corners.line_to(point(right - radius - px(0.5), top));
-                                    corners.line_to(point(right, top));
-                                    if let Ok(path) = corners.build() {
-                                        window.paint_path(path, chrome_background);
-                                    }
-                                }
-
-                                // Fill the area outside the workspace outline behind the
-                                // three window controls with the same color as the app frame.
-                                let mut chrome_fill = PathBuilder::fill();
-                                chrome_fill.move_to(point(right - notch_width, top));
-                                chrome_fill.line_to(point(right, top));
-                                chrome_fill.line_to(point(right, notch_bottom));
-                                chrome_fill.line_to(point(right, notch_right_top));
-                                chrome_fill.curve_to(
-                                    point(right - notch_corner_radius, notch_top),
-                                    point(right - px(0.5), notch_top),
-                                );
-                                chrome_fill.line_to(point(
-                                    right - notch_width + notch_corner_diameter,
-                                    notch_top,
-                                ));
-                                chrome_fill.curve_to(
-                                    point(
-                                        right - notch_width + notch_corner_radius,
-                                        notch_top - notch_corner_radius,
-                                    ),
-                                    point(right - notch_width + notch_corner_radius, notch_top),
-                                );
-                                chrome_fill.line_to(point(
-                                    right - notch_width + notch_corner_radius,
-                                    top + notch_corner_radius,
-                                ));
-                                chrome_fill.curve_to(
-                                    point(right - notch_width, top),
-                                    point(right - notch_width + notch_corner_radius, top + px(0.5)),
-                                );
-                                if let Ok(path) = chrome_fill.build() {
-                                    window.paint_path(path, chrome_background);
-                                }
-
-                                let mut path = PathBuilder::stroke(px(1.));
-                                let outline_start = if setup_active && !welcome_active {
-                                    left + px(crate::onboarding::SETUP_SIDEBAR_WIDTH) + radius
-                                } else {
-                                    left + radius + px(0.5)
-                                };
-                                path.move_to(point(outline_start, top + px(0.5)));
-                                path.line_to(point(right - notch_width + px(0.5), top + px(0.5)));
-                                path.curve_to(
-                                    point(
-                                        right - notch_width + notch_corner_radius,
-                                        top + notch_corner_radius,
-                                    ),
-                                    point(right - notch_width + notch_corner_radius, top + px(0.5)),
-                                );
-                                path.line_to(point(
-                                    right - notch_width + notch_corner_radius,
-                                    notch_top - notch_corner_radius,
-                                ));
-                                path.curve_to(
-                                    point(right - notch_width + notch_corner_diameter, notch_top),
-                                    point(right - notch_width + notch_corner_radius, notch_top),
-                                );
-                                path.line_to(point(right - notch_corner_radius, notch_top));
-                                path.curve_to(
-                                    point(right - px(0.5), notch_right_top),
-                                    point(right - px(0.5), notch_top),
-                                );
-                                path.line_to(point(right - px(0.5), notch_bottom));
-                                path.line_to(point(right - px(0.5), bottom - radius - px(0.5)));
-                                path.curve_to(
-                                    point(right - radius - px(0.5), bottom - px(0.5)),
-                                    point(right - px(0.5), bottom - px(0.5)),
-                                );
-                                path.line_to(point(outline_start, bottom - px(0.5)));
-                                if welcome_active || !setup_active {
-                                    path.curve_to(
-                                        point(left + px(0.5), bottom - radius - px(0.5)),
-                                        point(left + px(0.5), bottom - px(0.5)),
-                                    );
-                                    path.line_to(point(left + px(0.5), top + radius + px(0.5)));
-                                    path.curve_to(
-                                        point(left + radius + px(0.5), top + px(0.5)),
-                                        point(left + px(0.5), top + px(0.5)),
-                                    );
-                                }
-
-                                if let Ok(path) = path.build() {
-                                    window.paint_path(path, border_color);
-                                }
-                            },
-                        )
-                        .absolute()
-                        .top(px(0.))
-                        .left(px(0.))
-                        .size_full(),
+                        div()
+                            .absolute()
+                            .top(px(0.0))
+                            .left(px(0.0))
+                            .size_full()
+                            .rounded(px(CONTAINER_CORNER_RADIUS))
+                            .border_1()
+                            .border_color(outline),
                     )
                     .child(
                         div()
                             .id("custom-window-chrome")
                             .absolute()
                             .top(px(0.))
-                            .left(px(0.0))
                             .right(px(0.))
+                            .when(setup_active, |this| this.left(px(0.0)))
+                            .when(!setup_active, |this| this.w(px(110.0)))
                             .h(px(WORKSPACE_TITLEBAR_HEIGHT))
                             .flex()
                             .items_start()
                             .gap(px(WINDOW_CONTROL_GAP))
-                            .when(!self.navigation.context_panel_visible, |this| {
-                                this.child(div().w(px(40.0)).h_full())
-                            })
+                            .when(
+                                setup_active && !self.navigation.context_panel_visible,
+                                |this| this.child(div().w(px(40.0)).h_full()),
+                            )
                             .child(
                                 div()
                                     .id("window-drag-region")
@@ -633,13 +472,18 @@ impl Render for MainWindow {
                                         cx.listener(|_, _, window, _| window.remove_window()),
                                     ),
                             ),
-                    ),
+                    )
+                    .when(!setup_active, |this| {
+                        this.when_some(self.workspace_search_menu(cx), |this, menu| {
+                            this.child(menu)
+                        })
+                    }),
             );
         let mut body = div().flex().flex_1().min_h_0();
 
         body = body.child(navigation).child(workspace);
 
-        let root = div()
+        div()
             .id("flowspire-root")
             .size_full()
             .relative()
@@ -652,64 +496,6 @@ impl Render for MainWindow {
             } else {
                 gpui::rgb(COLOR_TEXT)
             })
-            .child(body);
-        let root = if setup_active {
-            root
-        } else {
-            root.child({
-                let collapsed = !self.navigation.context_panel_visible;
-                // Keep one toggle at the sidebar header height. Its horizontal
-                // position follows the animated panel width, so it travels with
-                // the sidebar instead of fading or moving independently.
-                let toggle_left = transition(
-                    "context-sidebar-toggle-position",
-                    if collapsed {
-                        69.0
-                    } else {
-                        WINDOW_FRAME_INSET + (RAIL_WIDTH + SIDEBAR_WIDTH) * layout_scale
-                            - 14.0 * layout_scale
-                            - 28.0
-                    },
-                    Transition::new(Duration::from_millis(220)).easing(Easing::EaseInOut),
-                    window,
-                    cx,
-                );
-
-                div()
-                    .id("context-sidebar-toggle")
-                    .absolute()
-                    .top(px(15.0 + WORKSPACE_TITLEBAR_HEIGHT))
-                    .left(px(toggle_left))
-                    .w(px(28.0))
-                    .h(px(28.0))
-                    .rounded(px(NAVIGATION_ROW_CORNER_RADIUS))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .hover(|style| style.bg(gpui::rgb(COLOR_HOVER)))
-                    .cursor_pointer()
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.navigation.context_panel_visible =
-                            !this.navigation.context_panel_visible;
-                        cx.notify();
-                    }))
-                    .aria_label(if collapsed {
-                        "Show context sidebar"
-                    } else {
-                        "Hide context sidebar"
-                    })
-                    .child(
-                        svg()
-                            .data(include_bytes!(concat!(
-                                env!("CARGO_MANIFEST_DIR"),
-                                "/../../assets/icons/panel-left.svg"
-                            )))
-                            .size(px(16.0))
-                            .text_color(gpui::rgb(COLOR_TEXT_MUTED)),
-                    )
-            })
-        };
-
-        root
+            .child(body)
     }
 }

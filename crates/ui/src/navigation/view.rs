@@ -64,6 +64,15 @@ impl Navigation {
         self.active
     }
 
+    pub(crate) fn location(&self) -> (usize, usize) {
+        (self.active, self.secondary_active)
+    }
+
+    pub(crate) fn restore_location(&mut self, active: usize, secondary: usize) {
+        self.active = active;
+        self.secondary_active = secondary;
+    }
+
     pub(crate) fn select_secondary(&mut self, index: usize) {
         self.secondary_active = index;
     }
@@ -524,5 +533,6 @@ fn rail_item(
             if index == 1 {
                 this.contributions.selected_settings = None;
             }
+            cx.notify();
         }))
 }

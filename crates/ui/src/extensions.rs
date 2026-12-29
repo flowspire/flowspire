@@ -71,6 +71,10 @@ pub(crate) struct ExtensionsPage {
 }
 
 impl ExtensionsPage {
+    pub(crate) fn selected_extension_id(&self) -> Option<&str> {
+        self.selected_extension.as_deref()
+    }
+
     pub(crate) fn installed_summaries(&self) -> Arc<Vec<ExtensionNavItem>> {
         self.installed_summaries.clone()
     }

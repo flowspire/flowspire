@@ -45,6 +45,7 @@ The checked-in product is an evolving application shell. It has a custom window 
 │       └── src/
 │           ├── lib.rs                # Declares UI modules and public window/navigation API
 │           ├── window.rs             # App startup, MainWindow state, root layout and chrome
+│           ├── workspace_bar.rs      # Workspace tabs, destination history, and search
 │           ├── navigation/
 │           │   ├── mod.rs            # Re-exports Navigation
 │           │   └── view.rs           # Primary rail and contextual navigation panel
@@ -95,6 +96,11 @@ GPUI uses native windowing and GPU rendering. The development guide points to th
 `MainWindow` is the central owner of app-level preferences and shell state. The extension catalog has a separate GPUI entity (`ExtensionsPage`) because it owns search, loading, selected item, download, and install state. `Navigation` owns selected primary/secondary destinations and contextual sidebar visibility/expansion. UI event handlers generally update state through GPUI listeners, persist preference changes through `MainWindow`, and call `cx.notify()` to redraw.
 
 The extension page caches normalized search text, categories, and installed navigation summaries when catalog or installation state changes. Contribution navigation is also cached and refreshed when the registry changes. Welcome artwork is shared, and card entrance animations are limited to the first six cards and respect reduced motion.
+
+The workspace toolbar provides independent tabs and back/forward history for
+workspace destinations. Its search finds marketplace, settings, local
+contributions, registered navigation entries, and installed extensions. Tabs
+and history are held in memory for the current session.
 
 ## Current feature status
 
