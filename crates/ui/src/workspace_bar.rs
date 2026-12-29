@@ -298,13 +298,13 @@ impl MainWindow {
             tabs = tabs.child(
                 div()
                     .id(("workspace-tab", index))
-                    .h(px(28.0))
+                    .h(px(24.0))
                     .flex_shrink_0()
                     .min_w_0()
                     .max_w(px(180.0))
                     .flex()
                     .items_center()
-                    .gap(px(6.0))
+                    .gap(px(5.0))
                     .px(px(10.0))
                     .rounded(px(7.0))
                     .bg(if active { selected } else { surface })
@@ -316,13 +316,20 @@ impl MainWindow {
                         cx.listener(move |this, _, _, cx| this.switch_workspace_tab(index, cx)),
                     )
                     .child(
+                        svg()
+                            .data(workspace_tab_icon(tab.current()))
+                            .size(px(14.0))
+                            .flex_shrink_0()
+                            .text_color(if active { text } else { muted }),
+                    )
+                    .child(
                         div()
                             .min_w_0()
                             .whitespace_nowrap()
                             .text_ellipsis()
                             .child(label),
                     )
-                    .when(self.workspace_bar.tabs.len() > 1, |row| {
+                    .when(active && self.workspace_bar.tabs.len() > 1, |row| {
                         row.child(
                             div()
                                 .id(("close-workspace-tab", index))
@@ -558,6 +565,14 @@ impl MainWindow {
             );
         }
         Some(menu)
+    }
+}
+
+fn workspace_tab_icon(location: &Location) -> &'static [u8] {
+    if location.primary == 1 {
+        include_bytes!("../../../assets/icons/settings.svg")
+    } else {
+        include_bytes!("../../../assets/icons/extensions.svg")
     }
 }
 
