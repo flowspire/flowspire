@@ -17,7 +17,7 @@ use crate::design::{
     WINDOW_CONTROL_GAP, WINDOW_CONTROL_HEIGHT, WINDOW_CONTROL_WIDTH, WINDOW_FRAME_INSET,
     WINDOW_NOTCH_WIDTH, WORKSPACE_TITLEBAR_HEIGHT,
 };
-use crate::extensions::{ExtensionNavItem, ExtensionsPage};
+use crate::extensions::ExtensionsPage;
 use crate::navigation::Navigation;
 use crate::onboarding_sound::{self, Sound};
 use crate::preferences::Preferences;
@@ -211,16 +211,21 @@ impl Render for MainWindow {
             } else {
                 navigation_width + 40.0
             };
-        self.extensions_page.update(cx, |page, cx| {
-            page.set_workspace_width(
-                workspace_width.max(220.0),
-                setup_active,
-                self.preferences.light_theme(),
-                cx,
-            );
-        });
-        let extension_summaries: Vec<ExtensionNavItem> =
-            self.extensions_page.read(cx).installed_summaries();
+        let width = workspace_width.max(220.0);
+        let light = self.preferences.light_theme();
+        let needs_catalog = !setup_active || (self.welcome_dismissed && self.preferences.step == 1);
+        let page = self.extensions_page.read(cx);
+        if page.needs_layout(width, setup_active, light)
+            || (needs_catalog && !page.catalog_requested())
+        {
+            self.extensions_page.update(cx, |page, cx| {
+                page.set_workspace_width(width, setup_active, light, cx);
+                if needs_catalog {
+                    page.ensure_catalog(cx);
+                }
+            });
+        }
+        let extension_summaries = self.extensions_page.read(cx).installed_summaries();
         let contributions_nav = self.contributions.navigation();
         let (navigation, context_panel) = if setup_active {
             (
@@ -244,7 +249,7 @@ impl Render for MainWindow {
         };
         // Pages stay transparent so the rounded workspace owns its surface and corners.
         let page = if welcome_active {
-            self.welcome_page().into_any_element()
+            self.welcome_page(cx.reduce_motion()).into_any_element()
         } else if setup_active {
             div().into_any_element()
         } else if self.navigation.active_index() == 0 && !self.contributions.local_manager {

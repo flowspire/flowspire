@@ -57,7 +57,19 @@ fn reveal(progress: f32, start: f32, end: f32) -> f32 {
 pub(crate) struct OnboardingAtmosphere;
 
 impl Render for OnboardingAtmosphere {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let image = img(artwork()).object_fit(ObjectFit::Cover).size_full();
+        let image = if cx.reduce_motion() {
+            image.into_any_element()
+        } else {
+            image
+                .with_animation(
+                    "onboarding-atmosphere-reveal",
+                    Animation::new(Duration::from_millis(1450)).with_max_fps(30.0),
+                    |image, progress| image.opacity(reveal(progress, 0.0, 1.0)),
+                )
+                .into_any_element()
+        };
         div()
             .id("onboarding-atmosphere")
             .absolute()
@@ -74,16 +86,7 @@ impl Render for OnboardingAtmosphere {
                     .bottom(px(-16.0))
                     .left(px(-16.0))
                     .right(px(-16.0))
-                    .child(
-                        img(artwork())
-                            .object_fit(ObjectFit::Cover)
-                            .size_full()
-                            .with_animation(
-                                "onboarding-atmosphere-reveal",
-                                Animation::new(Duration::from_millis(1450)).with_max_fps(30.0),
-                                |image, progress| image.opacity(reveal(progress, 0.0, 1.0)),
-                            ),
-                    ),
+                    .child(image),
             )
     }
 }
@@ -200,7 +203,7 @@ impl MainWindow {
             .child(face)
     }
 
-    pub(crate) fn welcome_page(&self) -> impl IntoElement {
+    pub(crate) fn welcome_page(&self, reduce_motion: bool) -> impl IntoElement {
         let content = div()
             .w_full()
             .max_w(px(850.0))
@@ -228,12 +231,18 @@ impl MainWindow {
                     .text_center()
                     .text_color(rgb(0xc0b9d1))
                     .child("A native workspace that brings your chosen extensions together in one place."),
-            )
-            .with_animation(
-                "welcome-content-reveal",
-                Animation::new(Duration::from_millis(1900)).with_max_fps(30.0),
-                |content, progress| content.opacity(reveal(progress, 0.35, 1.0)),
             );
+        let content = if reduce_motion {
+            content.into_any_element()
+        } else {
+            content
+                .with_animation(
+                    "welcome-content-reveal",
+                    Animation::new(Duration::from_millis(1900)).with_max_fps(30.0),
+                    |content, progress| content.opacity(reveal(progress, 0.35, 1.0)),
+                )
+                .into_any_element()
+        };
 
         div()
             .id("welcome-scene")
@@ -361,21 +370,27 @@ impl MainWindow {
     }
 
     pub(crate) fn setup_enter(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
+        let scene = div()
             .id("setup-scene")
             .absolute()
             .top(px(0.0))
             .left(px(0.0))
             .size_full()
-            .child(self.onboarding_page(cx))
-            .with_animation(
-                "setup-enter",
-                Animation::new(EXIT_DURATION).with_max_fps(60.0),
-                |layer, progress| {
-                    let visible = reveal(progress, 0.12, 0.95);
-                    layer.opacity(visible)
-                },
-            )
+            .child(self.onboarding_page(cx));
+        if cx.reduce_motion() {
+            scene.into_any_element()
+        } else {
+            scene
+                .with_animation(
+                    "setup-enter",
+                    Animation::new(EXIT_DURATION).with_max_fps(60.0),
+                    |layer, progress| {
+                        let visible = reveal(progress, 0.12, 0.95);
+                        layer.opacity(visible)
+                    },
+                )
+                .into_any_element()
+        }
     }
 
     fn complete_welcome(&mut self, cx: &mut Context<Self>) {

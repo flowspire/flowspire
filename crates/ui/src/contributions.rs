@@ -2,6 +2,7 @@ use flowspire_contributions::{Descriptor, Navigation, Registry, SettingControl};
 use gpui::prelude::*;
 use gpui::{div, px, rgb, AnyElement, Context, IntoElement, Styled};
 use gpui_kit::component::scroll::ScrollableElement;
+use std::sync::Arc;
 
 use crate::design::{COLOR_BORDER, COLOR_FRAME, COLOR_TEXT, COLOR_TEXT_MUTED};
 use crate::window::MainWindow;
@@ -9,6 +10,7 @@ use crate::window::MainWindow;
 pub(crate) struct ContributionState {
     registry: Option<Registry>,
     available: Vec<Descriptor>,
+    navigation: Arc<Vec<(String, Navigation)>>,
     message: Option<String>,
     pub(crate) local_manager: bool,
     pub(crate) selected_settings: Option<(String, String)>,
@@ -21,6 +23,7 @@ impl ContributionState {
                 let mut state = Self {
                     registry: Some(registry),
                     available: Vec::new(),
+                    navigation: Arc::default(),
                     message: None,
                     local_manager: false,
                     selected_settings: None,
@@ -31,6 +34,7 @@ impl ContributionState {
             Err(error) => Self {
                 registry: None,
                 available: Vec::new(),
+                navigation: Arc::default(),
                 message: Some(format!("Could not open contribution registry: {error}")),
                 local_manager: false,
                 selected_settings: None,
@@ -42,6 +46,7 @@ impl ContributionState {
         let Some(registry) = &self.registry else {
             return;
         };
+        self.navigation = Arc::new(registry.navigation());
         self.available.clear();
         self.message = None;
         match registry.discover() {
@@ -61,11 +66,8 @@ impl ContributionState {
         }
     }
 
-    pub(crate) fn navigation(&self) -> Vec<(String, Navigation)> {
-        self.registry
-            .as_ref()
-            .map(Registry::navigation)
-            .unwrap_or_default()
+    pub(crate) fn navigation(&self) -> Arc<Vec<(String, Navigation)>> {
+        self.navigation.clone()
     }
 }
 
@@ -92,6 +94,9 @@ impl MainWindow {
             }
         };
         self.contributions.message = result.err().map(|error| error.to_string());
+        if self.contributions.message.is_none() {
+            self.contributions.navigation = Arc::new(registry.navigation());
+        }
         self.contributions.selected_settings = None;
         self.navigation.select_tab(0, cx);
         self.contributions.local_manager = true;
