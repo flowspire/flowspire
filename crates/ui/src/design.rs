@@ -2,19 +2,18 @@
 pub(crate) const CONTAINER_CORNER_RADIUS: f32 = 12.0;
 pub(crate) const CONTROL_CORNER_RADIUS: f32 = 6.0;
 pub(crate) const NAVIGATION_ROW_CORNER_RADIUS: f32 = 7.0;
-pub(crate) const RAIL_WIDTH: f32 = 52.0;
-pub(crate) const SIDEBAR_WIDTH: f32 = 210.0;
-pub(crate) const WORKSPACE_TITLEBAR_HEIGHT: f32 = 30.0;
+pub(crate) const RAIL_WIDTH: f32 = 46.0;
+pub(crate) const SIDEBAR_WIDTH: f32 = 190.0;
+pub(crate) const WORKSPACE_TITLEBAR_HEIGHT: f32 = 32.0;
+pub(crate) const CHROME_CONTROL_SIZE: f32 = 28.0;
+pub(crate) const CHROME_ICON_SIZE: f32 = 16.0;
+pub(crate) const CHROME_CORNER_RADIUS: f32 = 8.0;
+pub(crate) const WINDOW_ICON_SIZE: f32 = 14.0;
 pub(crate) const WINDOW_FRAME_INSET: f32 = 3.0;
-pub(crate) const WINDOW_CONTROL_WIDTH: f32 = 32.0;
-pub(crate) const WINDOW_CONTROL_HEIGHT: f32 = WORKSPACE_TITLEBAR_HEIGHT - WINDOW_FRAME_INSET;
-pub(crate) const WINDOW_CONTROL_GAP: f32 = WINDOW_FRAME_INSET;
-pub(crate) const WINDOW_NOTCH_WIDTH: f32 = 3.0 * WINDOW_CONTROL_WIDTH
-    + 2.0 * WINDOW_CONTROL_GAP
-    + TITLEBAR_INSET_CORNER_RADIUS
-    + WINDOW_FRAME_INSET;
+pub(crate) const WINDOW_CONTROL_WIDTH: f32 = CHROME_CONTROL_SIZE;
+pub(crate) const WINDOW_CONTROL_HEIGHT: f32 = CHROME_CONTROL_SIZE;
+pub(crate) const WINDOW_CONTROL_GAP: f32 = 4.0;
 pub(crate) const NAVIGATION_ICON_CORNER_RADIUS: f32 = 8.0;
-pub(crate) const TITLEBAR_INSET_CORNER_RADIUS: f32 = 8.0;
 
 pub(crate) const COLOR_WORKSPACE: u32 = 0x171719;
 pub(crate) const COLOR_SIDEBAR: u32 = COLOR_WORKSPACE;

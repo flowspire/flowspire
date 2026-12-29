@@ -71,8 +71,22 @@ pub(crate) struct ExtensionsPage {
 }
 
 impl ExtensionsPage {
+    pub(crate) fn selected_extension_id(&self) -> Option<&str> {
+        self.selected_extension.as_deref()
+    }
+
     pub(crate) fn installed_summaries(&self) -> Arc<Vec<ExtensionNavItem>> {
         self.installed_summaries.clone()
+    }
+
+    pub(crate) fn search_catalog(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        self.catalog.iter().map(|item| {
+            (
+                item.id.as_str(),
+                item.name.as_str(),
+                item.description.as_str(),
+            )
+        })
     }
 
     fn refresh_summaries(&mut self) {

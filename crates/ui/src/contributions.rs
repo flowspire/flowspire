@@ -69,6 +69,13 @@ impl ContributionState {
     pub(crate) fn navigation(&self) -> Arc<Vec<(String, Navigation)>> {
         self.navigation.clone()
     }
+
+    pub(crate) fn settings(&self) -> Vec<(String, flowspire_contributions::Settings)> {
+        self.registry
+            .as_ref()
+            .map(Registry::settings)
+            .unwrap_or_default()
+    }
 }
 
 enum Action {

@@ -15,6 +15,8 @@ use crate::preferences::{DENSITY_ROWS, FONT_SIZES, LAYOUT_SCALES};
 use crate::window::MainWindow;
 
 const EXTENSIONS_INDEX: usize = 0;
+const RAIL_BUTTON_SIZE: f32 = 34.0;
+const RAIL_ICON_SIZE: f32 = 20.0;
 const NAVIGATION_ITEMS: [(&str, &[u8]); 2] = [
     (
         "Extensions",
@@ -62,6 +64,15 @@ impl Navigation {
 
     pub(crate) fn active_index(&self) -> usize {
         self.active
+    }
+
+    pub(crate) fn location(&self) -> (usize, usize) {
+        (self.active, self.secondary_active)
+    }
+
+    pub(crate) fn restore_location(&mut self, active: usize, secondary: usize) {
+        self.active = active;
+        self.secondary_active = secondary;
     }
 
     pub(crate) fn select_secondary(&mut self, index: usize) {
@@ -133,27 +144,8 @@ impl Navigation {
             .items_center()
             .gap(px(8.0))
             .pt(px(12.0))
-            .pb(px(12.0))
-            .bg(rail_surface)
-            .child(
-                div()
-                    .id("application-brand")
-                    .w(px(34.0))
-                    .h(px(28.0))
-                    .mb(px(13.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(
-                        svg()
-                            .data(include_bytes!(concat!(
-                                env!("CARGO_MANIFEST_DIR"),
-                                "/../../assets/flowspire-mark.svg"
-                            )))
-                            .size(px(22.0))
-                            .text_color(secondary),
-                    ),
-            );
+            .pb(px(((RAIL_WIDTH * factor - RAIL_BUTTON_SIZE) / 2.0).max(0.0)))
+            .bg(rail_surface);
 
         for (index, (_, item)) in contributions.iter().enumerate() {
             rail = rail.child(rail_item(
@@ -490,8 +482,9 @@ fn rail_item(
 ) -> impl IntoElement {
     div()
         .id(format!("primary-navigation-{index}"))
-        .w(px(34.0))
-        .h(px(34.0))
+        .size(px(RAIL_BUTTON_SIZE))
+        .flex_shrink_0()
+        .p(px((RAIL_BUTTON_SIZE - RAIL_ICON_SIZE) / 2.0))
         .rounded(px(NAVIGATION_ICON_CORNER_RADIUS))
         .flex()
         .items_center()
@@ -513,7 +506,8 @@ fn rail_item(
         .child(
             svg()
                 .data(icon_data)
-                .size(px(18.0))
+                .size(px(RAIL_ICON_SIZE))
+                .flex_shrink_0()
                 .text_color(if selected { accent } else { secondary }),
         )
         .on_click(cx.listener(move |this, _, _, cx| {
@@ -524,5 +518,6 @@ fn rail_item(
             if index == 1 {
                 this.contributions.selected_settings = None;
             }
+            cx.notify();
         }))
 }
