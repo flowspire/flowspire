@@ -5,11 +5,15 @@ use gpui::{div, px, rgb, svg, Animation, AnimationExt, Context, Entity, IntoElem
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use std::{rc::Rc, time::Duration};
 
-use crate::design::{COLOR_BORDER, COLOR_HOVER, COLOR_SELECTED, COLOR_TEXT, COLOR_TEXT_MUTED};
+use crate::design::{
+    CHROME_CONTROL_SIZE, CHROME_ICON_SIZE, COLOR_BORDER, COLOR_HOVER, COLOR_SELECTED, COLOR_TEXT,
+    COLOR_TEXT_MUTED, CONTROL_CORNER_RADIUS, WORKSPACE_TITLEBAR_HEIGHT,
+};
 use crate::window::MainWindow;
 
-pub(crate) const BAR_HEIGHT: f32 = 70.0;
-const TOOL_ROW: f32 = 38.0;
+const TAB_ROW: f32 = 32.0;
+pub(crate) const BAR_HEIGHT: f32 = WORKSPACE_TITLEBAR_HEIGHT + TAB_ROW;
+const TOOL_ROW: f32 = WORKSPACE_TITLEBAR_HEIGHT;
 const TAB_WIDTH: f32 = 120.0;
 const TAB_SPACING: f32 = 4.0;
 const TAB_TRANSITION_DURATION: Duration = Duration::from_millis(150);
@@ -415,17 +419,17 @@ impl MainWindow {
             let fade_title = show_close && label.chars().count() > 16;
             let tab_element = div()
                 .id(("workspace-tab", index))
-                .h(px(24.0))
+                .h(px(CHROME_CONTROL_SIZE))
                 .w(px(TAB_WIDTH))
                 .flex_shrink_0()
                 .min_w_0()
                 .relative()
                 .flex()
                 .items_center()
-                .gap(px(5.0))
-                .pl(px(6.0))
+                .gap(px(4.0))
+                .pl(px(8.0))
                 .pr(px(8.0))
-                .rounded(px(7.0))
+                .rounded(px(CONTROL_CORNER_RADIUS))
                 .bg(if active { selected } else { surface })
                 .hover(|style| style.bg(hover))
                 .cursor_pointer()
@@ -435,7 +439,7 @@ impl MainWindow {
                 .child(
                     svg()
                         .data(workspace_tab_icon(tab.current()))
-                        .size(px(14.0))
+                        .size(px(CHROME_ICON_SIZE))
                         .flex_shrink_0()
                         .text_color(if active { text } else { muted }),
                 )
@@ -460,16 +464,20 @@ impl MainWindow {
                         div()
                             .id(("close-workspace-tab", index))
                             .absolute()
-                            .right(px(6.0))
+                            .right(px(4.0))
                             .top_0()
                             .h_full()
                             .flex()
                             .items_center()
                             .justify_center()
-                            .w(px(14.0))
+                            .w(px(20.0))
                             .cursor_pointer()
                             .aria_label("Close tab")
-                            .child("×")
+                            .child(
+                                svg()
+                                    .data(include_bytes!("../../../assets/icons/close.svg"))
+                                    .size(px(CHROME_ICON_SIZE)),
+                            )
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 cx.stop_propagation();
                                 this.close_workspace_tab(index, cx)
@@ -481,7 +489,7 @@ impl MainWindow {
                 div()
                     .id(("closing-tab-slot", index))
                     .relative()
-                    .h(px(24.0))
+                    .h(px(CHROME_CONTROL_SIZE))
                     .overflow_hidden()
                     .flex_shrink_0()
                     .child(
@@ -505,7 +513,7 @@ impl MainWindow {
                 div()
                     .id(("opening-tab-slot", index))
                     .relative()
-                    .h(px(24.0))
+                    .h(px(CHROME_CONTROL_SIZE))
                     .overflow_hidden()
                     .flex_shrink_0()
                     .child(
@@ -559,7 +567,7 @@ impl MainWindow {
                         div()
                             .absolute()
                             .left(px(search_left + search_width + 8.0))
-                            .right(px(112.0))
+                            .right(px(100.0))
                             .h_full()
                             .on_mouse_down(
                                 gpui::MouseButton::Left,
@@ -572,15 +580,15 @@ impl MainWindow {
                             .left(px((crate::design::RAIL_WIDTH
                                 * crate::preferences::LAYOUT_SCALES
                                     [self.preferences.scale.min(4)]
-                                - 28.0)
+                                - CHROME_CONTROL_SIZE)
                                 / 2.0))
                             .flex()
                             .items_center()
-                            .gap(px(5.0))
+                            .gap(px(4.0))
                             .child(
                                 div()
                                     .id("application-brand")
-                                    .size(px(28.0))
+                                    .size(px(CHROME_CONTROL_SIZE))
                                     .flex()
                                     .items_center()
                                     .justify_center()
@@ -590,18 +598,18 @@ impl MainWindow {
                                             .data(include_bytes!(
                                                 "../../../assets/flowspire-mark.svg"
                                             ))
-                                            .size(px(16.0))
+                                            .size(px(CHROME_ICON_SIZE))
                                             .text_color(muted),
                                     ),
                             )
                             .child(
                                 div()
                                     .id("workspace-sidebar-toggle")
-                                    .size(px(28.0))
+                                    .size(px(CHROME_CONTROL_SIZE))
                                     .flex()
                                     .items_center()
                                     .justify_center()
-                                    .rounded(px(7.0))
+                                    .rounded(px(CONTROL_CORNER_RADIUS))
                                     .hover(|style| style.bg(hover))
                                     .cursor_pointer()
                                     .aria_label(if self.navigation.context_panel_visible {
@@ -614,7 +622,7 @@ impl MainWindow {
                                             .data(include_bytes!(
                                                 "../../../assets/icons/panel-left.svg"
                                             ))
-                                            .size(px(16.0))
+                                            .size(px(CHROME_ICON_SIZE))
                                             .text_color(muted),
                                     )
                                     .on_click(cx.listener(|this, _, _, cx| {
@@ -644,12 +652,12 @@ impl MainWindow {
                         div()
                             .id("global-search-field")
                             .w(px(search_width))
-                            .h(px(28.0))
-                            .px(px(9.0))
+                            .h(px(CHROME_CONTROL_SIZE))
+                            .px(px(8.0))
                             .flex()
                             .items_center()
-                            .gap(px(6.0))
-                            .rounded(px(8.0))
+                            .gap(px(4.0))
+                            .rounded(px(CONTROL_CORNER_RADIUS))
                             .overflow_hidden()
                             .bg(if light { rgb(0xffffff) } else { rgb(0x303136) })
                             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
@@ -667,7 +675,7 @@ impl MainWindow {
                             .child(
                                 svg()
                                     .data(include_bytes!("../../../assets/icons/search.svg"))
-                                    .size(px(15.0))
+                                    .size(px(CHROME_ICON_SIZE))
                                     .flex_shrink_0()
                                     .text_color(muted),
                             )
@@ -687,26 +695,25 @@ impl MainWindow {
             })
             .child(
                 div()
-                    .h(px(32.0))
+                    .h(px(TAB_ROW))
                     .px(px(10.0))
                     .flex()
                     .items_center()
-                    .gap(px(5.0))
+                    .gap(px(4.0))
                     .child(tabs)
                     .child(
                         div()
                             .id("new-workspace-tab")
-                            .w(px(28.0))
-                            .h(px(28.0))
+                            .size(px(CHROME_CONTROL_SIZE))
                             .flex()
                             .items_center()
                             .justify_center()
-                            .rounded(px(7.0))
+                            .rounded(px(CONTROL_CORNER_RADIUS))
                             .text_color(muted)
                             .hover(|style| style.bg(hover))
                             .cursor_pointer()
                             .aria_label("New tab")
-                            .child("+")
+                            .child(div().text_size(px(18.0)).child("+"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.new_workspace_tab(cx);
                             })),
@@ -822,11 +829,11 @@ fn history_button(
 ) -> impl IntoElement {
     div()
         .id(format!("workspace-history-{direction}"))
-        .size(px(28.0))
+        .size(px(CHROME_CONTROL_SIZE))
         .flex()
         .items_center()
         .justify_center()
-        .rounded(px(7.0))
+        .rounded(px(CONTROL_CORNER_RADIUS))
         .text_color(color)
         .opacity(if enabled { 1.0 } else { 0.4 })
         .when(enabled, |style| {
@@ -842,7 +849,12 @@ fn history_button(
         } else {
             "Back"
         })
-        .child(svg().data(icon).size(px(17.0)).text_color(color))
+        .child(
+            svg()
+                .data(icon)
+                .size(px(CHROME_ICON_SIZE))
+                .text_color(color),
+        )
 }
 
 fn search_bounds(window: &Window) -> (f32, f32) {

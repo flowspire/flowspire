@@ -394,6 +394,16 @@ impl MainWindow {
         cx: &mut Context<Self>,
         setup_active: bool,
     ) -> impl IntoElement {
+        let chrome_text = gpui::rgb(if self.preferences.light_theme() && !setup_active {
+            0x68686e
+        } else {
+            COLOR_TEXT
+        });
+        let chrome_hover = gpui::rgb(if self.preferences.light_theme() && !setup_active {
+            0xdcdce2
+        } else {
+            COLOR_HOVER
+        });
         div()
             .id("custom-window-chrome")
             .absolute()
@@ -408,10 +418,10 @@ impl MainWindow {
                 WINDOW_FRAME_INSET
             }))
             .when(setup_active, |this| this.left(px(0.0)))
-            .when(!setup_active, |this| this.w(px(110.0)))
+            .when(!setup_active, |this| this.w(px(100.0)))
             .h(px(WORKSPACE_TITLEBAR_HEIGHT))
             .flex()
-            .items_start()
+            .items_center()
             .gap(px(WINDOW_CONTROL_GAP))
             .when(
                 setup_active && !self.navigation.context_panel_visible,
@@ -438,8 +448,8 @@ impl MainWindow {
                     .items_center()
                     .justify_center()
                     .rounded(px(CONTROL_CORNER_RADIUS))
-                    .text_color(gpui::rgb(COLOR_TEXT))
-                    .hover(|style| style.bg(gpui::rgb(COLOR_HOVER)))
+                    .text_color(chrome_text)
+                    .hover(|style| style.bg(chrome_hover))
                     .cursor_pointer()
                     .aria_label("Minimize window")
                     .child(
@@ -448,8 +458,8 @@ impl MainWindow {
                                 env!("CARGO_MANIFEST_DIR"),
                                 "/../../assets/icons/minimize.svg"
                             )))
-                            .size(px(14.))
-                            .text_color(gpui::rgb(COLOR_TEXT)),
+                            .size(px(crate::design::CHROME_ICON_SIZE))
+                            .text_color(chrome_text),
                     )
                     .on_click(cx.listener(|_, _, window, _| window.minimize_window())),
             )
@@ -462,8 +472,8 @@ impl MainWindow {
                     .items_center()
                     .justify_center()
                     .rounded(px(CONTROL_CORNER_RADIUS))
-                    .text_color(gpui::rgb(COLOR_TEXT))
-                    .hover(|style| style.bg(gpui::rgb(COLOR_HOVER)))
+                    .text_color(chrome_text)
+                    .hover(|style| style.bg(chrome_hover))
                     .cursor_pointer()
                     .aria_label(if window.is_maximized() {
                         "Restore window"
@@ -476,16 +486,16 @@ impl MainWindow {
                                 env!("CARGO_MANIFEST_DIR"),
                                 "/../../assets/icons/restore.svg"
                             )))
-                            .size(px(14.))
-                            .text_color(gpui::rgb(COLOR_TEXT))
+                            .size(px(crate::design::CHROME_ICON_SIZE))
+                            .text_color(chrome_text)
                     } else {
                         svg()
                             .data(include_bytes!(concat!(
                                 env!("CARGO_MANIFEST_DIR"),
                                 "/../../assets/icons/maximize.svg"
                             )))
-                            .size(px(14.))
-                            .text_color(gpui::rgb(COLOR_TEXT))
+                            .size(px(crate::design::CHROME_ICON_SIZE))
+                            .text_color(chrome_text)
                     })
                     .on_click(cx.listener(|_, _, window, _| window.zoom_window())),
             )
@@ -498,7 +508,7 @@ impl MainWindow {
                     .items_center()
                     .justify_center()
                     .rounded(px(CONTROL_CORNER_RADIUS))
-                    .text_color(gpui::rgb(COLOR_TEXT))
+                    .text_color(chrome_text)
                     .hover(|style| style.bg(gpui::rgb(0xc42b1c)))
                     .cursor_pointer()
                     .aria_label("Close window")
@@ -508,8 +518,8 @@ impl MainWindow {
                                 env!("CARGO_MANIFEST_DIR"),
                                 "/../../assets/icons/close.svg"
                             )))
-                            .size(px(14.))
-                            .text_color(gpui::rgb(COLOR_TEXT)),
+                            .size(px(crate::design::CHROME_ICON_SIZE))
+                            .text_color(chrome_text),
                     )
                     .on_click(cx.listener(|_, _, window, _| window.remove_window())),
             )
