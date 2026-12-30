@@ -466,7 +466,7 @@ impl MainWindow {
             .flex()
             .items_center()
             .min_w_0()
-            .flex_shrink_1()
+            .flex_1()
             .overflow_x_scroll();
         for (index, tab) in self.workspace_bar.tabs.iter().enumerate() {
             let active = index == self.workspace_bar.active;
@@ -624,7 +624,7 @@ impl MainWindow {
                     .child(
                         div()
                             .absolute()
-                            .left(px(search_left + search_width + 8.0))
+                            .left(px(search_left + search_width + CHROME_CONTROL_SIZE + 12.0))
                             .right(px(252.0))
                             .h_full()
                             .on_mouse_down(
@@ -750,21 +750,13 @@ impl MainWindow {
                                     .aria_label("Global search"),
                             ),
                     )
-                    .child(self.workspace_switcher_button(cx))
-            })
-            .child(
-                div()
-                    .h(px(TAB_ROW))
-                    .px(px(10.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(4.0))
-                    .child(tabs)
                     .child(
                         div()
                             .id("new-workspace-tab")
+                            .absolute()
+                            .left(px(search_left + search_width + 4.0))
+                            .top(px((TOOL_ROW - CHROME_CONTROL_SIZE) / 2.0))
                             .size(px(CHROME_CONTROL_SIZE))
-                            .flex_shrink_0()
                             .flex()
                             .items_center()
                             .justify_center()
@@ -779,7 +771,17 @@ impl MainWindow {
                                     .text_color(muted),
                             )
                             .on_click(cx.listener(|this, _, _, cx| this.new_workspace_tab(cx))),
-                    ),
+                    )
+                    .child(self.workspace_switcher_button(cx))
+            })
+            .child(
+                div()
+                    .h(px(TAB_ROW))
+                    .px(px(10.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(4.0))
+                    .child(tabs),
             )
     }
 
@@ -922,7 +924,8 @@ fn history_button(
 fn search_bounds(window: &Window) -> (f32, f32) {
     let width =
         (window.viewport_size().width.as_f32() - 2.0 * crate::design::WINDOW_FRAME_INSET).max(0.0);
-    let search_width = (width - 388.0).clamp(120.0, 520.0);
-    let left = 136.0 + ((width - 252.0 - 136.0 - search_width) / 2.0).max(0.0);
+    let search_width = (width - 420.0).clamp(120.0, 488.0);
+    let left =
+        136.0 + ((width - 252.0 - 136.0 - search_width - CHROME_CONTROL_SIZE - 4.0) / 2.0).max(0.0);
     (left, search_width)
 }
