@@ -459,7 +459,7 @@ impl MainWindow {
                     .data(include_bytes!(
                         "../../../assets/icons/caret-down-filled.svg"
                     ))
-                    .size(px(16.0))
+                    .size(px(10.0))
                     .flex_shrink_0()
                     .text_color(muted)
                     .with_transformation(gpui::Transformation::rotate(gpui::radians(

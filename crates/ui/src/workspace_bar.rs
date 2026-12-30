@@ -927,8 +927,8 @@ fn history_button(
 fn search_bounds(window: &Window) -> (f32, f32) {
     let width =
         (window.viewport_size().width.as_f32() - 2.0 * crate::design::WINDOW_FRAME_INSET).max(0.0);
-    let search_width = (width - 420.0).clamp(120.0, 488.0);
-    let left =
-        136.0 + ((width - 252.0 - 136.0 - search_width - CHROME_CONTROL_SIZE - 4.0) / 2.0).max(0.0);
+    // Keep the field centered while leaving room for the controls on both sides.
+    let search_width = (width - 568.0).clamp(120.0, 488.0);
+    let left = (width - search_width) / 2.0;
     (left, search_width)
 }
