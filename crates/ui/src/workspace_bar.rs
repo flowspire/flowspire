@@ -615,12 +615,27 @@ impl MainWindow {
             .bg(surface)
             .child({
                 let (search_left, search_width) = search_bounds(window);
+                let drag_left = crate::design::RAIL_WIDTH
+                    * crate::preferences::LAYOUT_SCALES[self.preferences.scale.min(4)]
+                    + CHROME_CONTROL_SIZE * 2.0
+                    + 24.0;
                 div()
                     .relative()
                     .h(px(TOOL_ROW))
                     .flex()
                     .items_center()
                     .justify_center()
+                    .child(
+                        div()
+                            .absolute()
+                            .left(px(drag_left))
+                            .w(px((search_left - drag_left).max(0.0)))
+                            .h_full()
+                            .on_mouse_down(
+                                gpui::MouseButton::Left,
+                                cx.listener(|_, _, window, _| window.start_window_move()),
+                            ),
+                    )
                     .child(
                         div()
                             .absolute()
@@ -781,9 +796,14 @@ impl MainWindow {
                 div()
                     .h(px(TAB_ROW))
                     .px(px(10.0))
+                    .relative()
                     .flex()
                     .items_center()
                     .gap(px(4.0))
+                    .child(div().absolute().size_full().on_mouse_down(
+                        gpui::MouseButton::Left,
+                        cx.listener(|_, _, window, _| window.start_window_move()),
+                    ))
                     .child(tabs),
             )
     }

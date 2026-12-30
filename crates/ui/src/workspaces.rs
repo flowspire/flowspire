@@ -204,6 +204,7 @@ pub(crate) struct WorkspaceManager {
     selected_icon: WorkspaceIcon,
     caret_progress: f32,
     caret_generation: u64,
+    close_after_animation: bool,
 }
 
 impl WorkspaceManager {
@@ -217,6 +218,7 @@ impl WorkspaceManager {
             selected_icon: WorkspaceIcon::default(),
             caret_progress: 0.0,
             caret_generation: 0,
+            close_after_animation: false,
             name_input: cx.new(|cx| InputState::new(window, cx).placeholder("Workspace name")),
         }
     }
@@ -242,11 +244,12 @@ impl MainWindow {
     fn workspace_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
         match action {
             Action::Toggle => {
-                self.workspaces.panel = if self.workspaces.panel == Panel::Switcher {
-                    Panel::Closed
+                if self.workspaces.panel == Panel::Switcher {
+                    self.workspaces.close_after_animation = true;
                 } else {
-                    Panel::Switcher
-                };
+                    self.workspaces.close_after_animation = false;
+                    self.workspaces.panel = Panel::Switcher;
+                }
             }
             Action::Select(id) => self.select_workspace(id, cx),
             Action::All => self.workspaces.panel = Panel::All,
@@ -257,7 +260,10 @@ impl MainWindow {
             }
             Action::Delete(id) => self.delete_workspace(id, cx),
             Action::Save => self.save_workspace_name(cx),
-            Action::Close => self.workspaces.panel = Panel::Closed,
+            Action::Close => {
+                self.workspaces.close_after_animation = false;
+                self.workspaces.panel = Panel::Closed;
+            }
             Action::Icon(icon) => self.workspaces.selected_icon = icon,
         }
         self.animate_workspace_caret(cx);
@@ -265,16 +271,21 @@ impl MainWindow {
     }
 
     fn animate_workspace_caret(&mut self, cx: &mut Context<Self>) {
-        let target = if self.workspaces.panel == Panel::Switcher {
-            1.0
-        } else {
-            0.0
-        };
+        let target =
+            if self.workspaces.panel == Panel::Switcher && !self.workspaces.close_after_animation {
+                1.0
+            } else {
+                0.0
+            };
         let start = self.workspaces.caret_progress;
         self.workspaces.caret_generation += 1;
         let generation = self.workspaces.caret_generation;
         if cx.reduce_motion() || (target - start).abs() < 0.001 {
             self.workspaces.caret_progress = target;
+            if target == 0.0 && self.workspaces.close_after_animation {
+                self.workspaces.panel = Panel::Closed;
+                self.workspaces.close_after_animation = false;
+            }
             return;
         }
         cx.spawn(async move |this, cx| {
@@ -291,6 +302,11 @@ impl MainWindow {
                             return true;
                         }
                         this.workspaces.caret_progress = start + (target - start) * eased;
+                        if progress >= 1.0 && target == 0.0 && this.workspaces.close_after_animation
+                        {
+                            this.workspaces.panel = Panel::Closed;
+                            this.workspaces.close_after_animation = false;
+                        }
                         cx.notify();
                         progress >= 1.0
                     })
@@ -428,7 +444,7 @@ impl MainWindow {
             .right(px(104.0))
             .top(px((WORKSPACE_TITLEBAR_HEIGHT - CHROME_CONTROL_SIZE) / 2.0))
             .h(px(CHROME_CONTROL_SIZE))
-            .w(px(144.0))
+            .w(px(128.0))
             .flex()
             .items_center()
             .gap(px(4.0))
@@ -537,7 +553,7 @@ impl MainWindow {
                         .flex_shrink_0()
                         .text_color(muted),
                 )
-                .child(label)
+                .child(div().text_size(px(13.0)).child(label))
                 .on_click(
                     cx.listener(move |this, _, window, cx| {
                         this.workspace_action(action, window, cx)
@@ -555,30 +571,36 @@ impl MainWindow {
                 .border_1()
                 .border_color(border)
                 .bg(background)
+                .shadow_md()
         };
         let dismiss = div()
             .id("dismiss-workspace-panel")
             .absolute()
-            .size_full()
+            .top(px(WINDOW_FRAME_INSET + WORKSPACE_TITLEBAR_HEIGHT))
+            .left_0()
+            .right_0()
+            .bottom_0()
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|_, _, window, _| {
+                    window.start_window_move();
+                }),
+            )
             .on_click(
                 cx.listener(|this, _, window, cx| this.workspace_action(Action::Close, window, cx)),
             );
         if panel == Panel::Switcher {
+            let progress = self.workspaces.caret_progress;
             let mut menu = card()
                 .id("workspace-switcher-menu")
                 .absolute()
-                .top(px(WINDOW_FRAME_INSET + WORKSPACE_TITLEBAR_HEIGHT))
-                .right(px(WINDOW_FRAME_INSET + 84.0))
-                .w(px(184.0))
-                .occlude()
-                .child(
-                    div()
-                        .px(px(10.0))
-                        .py(px(4.0))
-                        .text_size(px(11.0))
-                        .text_color(muted)
-                        .child("Workspaces"),
-                );
+                .top(px(
+                    WINDOW_FRAME_INSET + WORKSPACE_TITLEBAR_HEIGHT - 8.0 * (1.0 - progress)
+                ))
+                .right(px(WINDOW_FRAME_INSET + 60.0))
+                .w(px(216.0))
+                .opacity(progress)
+                .occlude();
             for (index, workspace) in self.workspaces.store.workspaces.iter().take(3).enumerate() {
                 menu = menu.child(action(
                     workspace.name.clone(),
@@ -586,11 +608,9 @@ impl MainWindow {
                     index == 0,
                 ));
             }
-            menu = menu.child(divider()).child(action(
-                "View all workspaces".into(),
-                Action::All,
-                false,
-            ));
+            menu =
+                menu.child(divider())
+                    .child(action("Manage Workspaces".into(), Action::All, false));
             if let Some(error) = &self.workspaces.error {
                 menu = menu.child(div().px(px(10.0)).text_size(px(12.0)).child(error.clone()));
             }
@@ -605,9 +625,10 @@ impl MainWindow {
         }
         let mut content = card()
             .id("workspace-manager-dialog")
-            .w(px(560.0))
-            .h(px(440.0))
+            .w(px(820.0))
+            .h(px(520.0))
             .occlude()
+            .shadow_lg()
             .p(px(24.0))
             .gap(px(12.0))
             .justify_between()
@@ -682,15 +703,6 @@ impl MainWindow {
                     this.workspace_action(action, window, cx);
                 }))
         };
-        let heading = |icon: WorkspaceIcon, title: &'static str| {
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .text_size(px(18.0))
-                .child(svg().data(icon.asset()).size(px(20.0)).text_color(muted))
-                .child(title)
-        };
         match panel {
             Panel::All => {
                 content = content.child(
@@ -722,6 +734,7 @@ impl MainWindow {
                     .overflow_y_scrollbar()
                     .flex()
                     .flex_wrap()
+                    .justify_center()
                     .gap(px(12.0))
                     .pt(px(12.0));
                 for workspace in &self.workspaces.store.workspaces {
@@ -830,7 +843,7 @@ impl MainWindow {
                 );
             }
             Panel::Edit(id) => {
-                let mut icons = div().flex().items_center().gap(px(4.0));
+                let mut icons = div().flex().items_center().gap(px(8.0));
                 for icon in WorkspaceIcon::ALL {
                     icons = icons.child(
                         div()
@@ -861,6 +874,7 @@ impl MainWindow {
                     .child(
                         div()
                             .w_full()
+                            .pt(px(18.0))
                             .flex()
                             .flex_col()
                             .items_center()
@@ -875,7 +889,7 @@ impl MainWindow {
                     .child(
                         div().w_full().flex().flex_col().items_center().child(
                             div()
-                                .w(px(400.0))
+                                .w(px(440.0))
                                 .flex()
                                 .flex_col()
                                 .gap(px(8.0))
@@ -937,22 +951,47 @@ impl MainWindow {
                     .iter()
                     .find(|w| w.id == id)
                     .map_or("Workspace", |w| w.name.as_str());
-                content = content.child(heading(icon, "Delete workspace")).child(
-                    div()
-                        .text_size(px(13.0))
-                        .child(format!("Delete \"{name}\" and its saved tabs?")),
-                );
-                if self.workspaces.store.workspaces.len() > 1 {
-                    content = content.child(dialog_button("Delete", Action::Delete(id), false));
-                } else {
-                    content = content.child(
+                content = content
+                    .child(
                         div()
+                            .w_full()
+                            .pt(px(18.0))
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .gap(px(10.0))
+                            .child(avatar(icon, 72.0, 32.0))
+                            .child(div().text_size(px(22.0)).child("Delete workspace"))
+                            .child(
+                                div()
+                                    .text_size(px(16.0))
+                                    .text_color(foreground)
+                                    .child(name.to_string()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .flex()
+                            .justify_center()
+                            .text_size(px(14.0))
+                            .text_color(muted)
+                            .child("Delete this workspace and its saved tabs?"),
+                    );
+                let mut buttons = div().w_full().flex().justify_end().gap(px(8.0));
+                if self.workspaces.store.workspaces.len() > 1 {
+                    buttons = buttons.child(dialog_button("Delete", Action::Delete(id), false));
+                } else {
+                    buttons = buttons.child(
+                        div()
+                            .mr_auto()
+                            .flex_1()
                             .text_size(px(12.0))
                             .text_color(muted)
                             .child("Keep at least one workspace."),
                     );
                 }
-                content = content.child(dialog_button("Cancel", Action::All, false));
+                content = content.child(buttons.child(dialog_button("Cancel", Action::All, false)));
             }
             _ => {}
         }
