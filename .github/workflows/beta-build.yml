@@ -78,25 +78,41 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $package = "Flowspire-${{ needs.version.outputs.tag }}-${{ matrix.asset }}"
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/release/Flowspire.exe dist/Flowspire.exe
-          Compress-Archive -Path dist/Flowspire.exe -DestinationPath "$package.zip"
+          Copy-Item target/release/Flowspire.exe "Flowspire-${{ needs.version.outputs.tag }}-windows-x64.exe"
 
-      - name: Package macOS or Linux beta binary
-        if: runner.os != 'Windows'
+      - name: Package macOS beta app as disk image
+        if: runner.os == 'macOS'
         shell: bash
         run: |
-          package="Flowspire-${{ needs.version.outputs.tag }}-${{ matrix.asset }}"
-          mkdir -p dist
-          cp target/release/Flowspire dist/Flowspire
-          tar -czf "${package}.tar.gz" -C dist Flowspire
+          app="Flowspire-${{ needs.version.outputs.tag }}-${{ matrix.asset }}.app"
+          mkdir -p "$app/Contents/MacOS"
+          cp target/release/Flowspire "$app/Contents/MacOS/Flowspire"
+          cat > "$app/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Flowspire</string>
+            <key>CFBundleIdentifier</key><string>com.flowspire.app</string>
+            <key>CFBundleVersion</key><string>${{ needs.version.outputs.tag }}</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleExecutable</key><string>Flowspire</string>
+          </dict></plist>
+          PLIST
+          chmod +x "$app/Contents/MacOS/Flowspire"
+          hdiutil create -volname Flowspire -srcfolder "$app" -ov -format UDZO "Flowspire-${{ needs.version.outputs.tag }}-${{ matrix.asset }}.dmg"
+
+      - name: Package Linux beta binary
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cp target/release/Flowspire "Flowspire-${{ needs.version.outputs.tag }}-linux-x86_64"
+          chmod +x "Flowspire-${{ needs.version.outputs.tag }}-linux-x86_64"
 
       - name: Upload beta build artifact
         uses: actions/upload-artifact@v6
         with:
           name: Flowspire-${{ needs.version.outputs.tag }}-${{ matrix.asset }}
-          path: Flowspire-${{ needs.version.outputs.tag }}-${{ matrix.asset }}.*
+          path: Flowspire-${{ needs.version.outputs.tag }}-*
           if-no-files-found: error
           retention-days: 7
 
