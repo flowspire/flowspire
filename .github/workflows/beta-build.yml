@@ -60,7 +60,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
@@ -93,7 +93,7 @@ jobs:
           tar -czf "${package}.tar.gz" -C dist Flowspire
 
       - name: Upload beta build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Flowspire-${{ needs.version.outputs.tag }}-${{ matrix.asset }}
           path: Flowspire-${{ needs.version.outputs.tag }}-${{ matrix.asset }}.*
@@ -102,13 +102,13 @@ jobs:
 
   publish:
     name: Publish GitHub beta release
-    needs: build
+    needs: [build, version]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - name: Download platform packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: release-assets
           merge-multiple: true
