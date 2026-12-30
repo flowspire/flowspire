@@ -19,6 +19,7 @@ use crate::onboarding_sound::{self, Sound};
 use crate::preferences::Preferences;
 use crate::welcome::OnboardingAtmosphere;
 use crate::workspace_bar::WorkspaceBar;
+use crate::workspaces::WorkspaceManager;
 
 pub(crate) const ACCENTS: [u32; 5] = [
     crate::design::COLOR_VIOLET,
@@ -62,6 +63,7 @@ impl ApplicationWindow {
 pub(crate) struct MainWindow {
     pub(crate) navigation: Navigation,
     pub(crate) workspace_bar: WorkspaceBar,
+    pub(crate) workspaces: WorkspaceManager,
     pub(crate) contributions: ContributionState,
     pub(crate) extensions_page: gpui::Entity<ExtensionsPage>,
     pub(crate) atmosphere: gpui::Entity<OnboardingAtmosphere>,
@@ -120,9 +122,11 @@ impl MainWindow {
         cx.observe(&extensions_page, |_, _, cx| cx.notify())
             .detach();
         let workspace_bar = WorkspaceBar::new(window, cx);
-        Self {
+        let workspaces = WorkspaceManager::new(window, cx);
+        let mut this = Self {
             navigation,
             workspace_bar,
+            workspaces,
             contributions: ContributionState::open(),
             extensions_page,
             atmosphere: cx.new(|_| OnboardingAtmosphere),
@@ -136,7 +140,13 @@ impl MainWindow {
             welcome_word_flipped: false,
             welcome_word_generation: 0,
             setup_direction: 0.0,
+        };
+        if this.preferences.complete {
+            let snapshot = this.workspaces.initial_snapshot();
+            let location = this.workspace_bar.restore(&snapshot);
+            this.restore_workspace_location(location, cx);
         }
+        this
     }
 
     pub(crate) fn save_preferences(&mut self, cx: &mut Context<Self>) {
@@ -202,7 +212,9 @@ impl Render for MainWindow {
         let welcome_active = setup_active && !self.welcome_dismissed;
         if !setup_active {
             let location = self.workspace_location(cx);
-            self.workspace_bar.visit(location);
+            if self.workspace_bar.visit(location) {
+                self.save_current_workspace();
+            }
         }
         let layout_scale = crate::preferences::LAYOUT_SCALES[self.preferences.scale.min(4)];
         let navigation_width = RAIL_WIDTH * layout_scale
@@ -382,6 +394,9 @@ impl Render for MainWindow {
             .when(!setup_active, |this| {
                 this.child(self.window_chrome(window, cx, false))
                     .when_some(self.workspace_search_menu(window, cx), |this, menu| {
+                        this.child(menu)
+                    })
+                    .when_some(self.workspace_manager_view(cx), |this, menu| {
                         this.child(menu)
                     })
             })

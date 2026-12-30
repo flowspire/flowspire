@@ -3,6 +3,7 @@
 use gpui::prelude::*;
 use gpui::{div, px, rgb, svg, Animation, AnimationExt, Context, Entity, IntoElement, Window};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use serde::{Deserialize, Serialize};
 use std::{rc::Rc, time::Duration};
 
 use crate::design::{
@@ -18,13 +19,25 @@ const TAB_WIDTH: f32 = 120.0;
 const TAB_SPACING: f32 = 4.0;
 const TAB_TRANSITION_DURATION: Duration = Duration::from_millis(150);
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Location {
     pub(crate) primary: usize,
     pub(crate) secondary: usize,
     pub(crate) local_manager: bool,
     pub(crate) extension: Option<String>,
     pub(crate) settings: Option<(String, String)>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub(crate) struct TabSnapshot {
+    history: Vec<Location>,
+    position: usize,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub(crate) struct WorkspaceSnapshot {
+    tabs: Vec<TabSnapshot>,
+    active: usize,
 }
 
 struct Tab {
@@ -76,6 +89,40 @@ pub(crate) struct WorkspaceBar {
 }
 
 impl WorkspaceBar {
+    pub(crate) fn snapshot(&self) -> WorkspaceSnapshot {
+        WorkspaceSnapshot {
+            tabs: self
+                .tabs
+                .iter()
+                .map(|tab| TabSnapshot {
+                    history: tab.history.clone(),
+                    position: tab.position,
+                })
+                .collect(),
+            active: self.active,
+        }
+    }
+
+    pub(crate) fn restore(&mut self, snapshot: &WorkspaceSnapshot) -> Location {
+        self.tabs = snapshot
+            .tabs
+            .iter()
+            .filter(|tab| !tab.history.is_empty())
+            .map(|tab| {
+                let mut restored = Tab::new(tab.history[0].clone());
+                restored.history = tab.history.clone();
+                restored.position = tab.position.min(restored.history.len() - 1);
+                restored
+            })
+            .collect();
+        if self.tabs.is_empty() {
+            self.tabs.push(Tab::new(Location::default()));
+        }
+        self.active = snapshot.active.min(self.tabs.len() - 1);
+        self.closing = None;
+        self.tabs[self.active].current().clone()
+    }
+
     pub(crate) fn new(window: &mut Window, cx: &mut Context<MainWindow>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx).placeholder("Global search"));
         let subscription = cx.subscribe(
@@ -107,8 +154,10 @@ impl WorkspaceBar {
         }
     }
 
-    pub(crate) fn visit(&mut self, location: Location) {
+    pub(crate) fn visit(&mut self, location: Location) -> bool {
+        let changed = self.tabs[self.active].current() != &location;
         self.tabs[self.active].visit(location);
+        changed
     }
 }
 
@@ -136,7 +185,11 @@ impl MainWindow {
         }
     }
 
-    fn restore_workspace_location(&mut self, location: Location, cx: &mut Context<Self>) {
+    pub(crate) fn restore_workspace_location(
+        &mut self,
+        location: Location,
+        cx: &mut Context<Self>,
+    ) {
         let count = self.contributions.navigation().len() + 2;
         let location = if location.primary < count {
             location
@@ -169,6 +222,7 @@ impl MainWindow {
         }
         let location = tab.current().clone();
         self.restore_workspace_location(location, cx);
+        self.save_current_workspace();
     }
 
     fn switch_workspace_tab(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -178,6 +232,7 @@ impl MainWindow {
         self.workspace_bar.active = index;
         let location = self.workspace_bar.tabs[index].current().clone();
         self.restore_workspace_location(location, cx);
+        self.save_current_workspace();
     }
 
     fn close_workspace_tab(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -365,6 +420,7 @@ impl MainWindow {
     fn visit_search_result(&mut self, location: Location, cx: &mut Context<Self>) {
         self.workspace_bar.visit(location.clone());
         self.restore_workspace_location(location, cx);
+        self.save_current_workspace();
     }
 
     fn submit_workspace_search(&mut self, cx: &mut Context<Self>) {
@@ -569,7 +625,7 @@ impl MainWindow {
                         div()
                             .absolute()
                             .left(px(search_left + search_width + CHROME_CONTROL_SIZE + 12.0))
-                            .right(px(100.0))
+                            .right(px(252.0))
                             .h_full()
                             .on_mouse_down(
                                 gpui::MouseButton::Left,
@@ -719,6 +775,7 @@ impl MainWindow {
                                 this.new_workspace_tab(cx);
                             })),
                     )
+                    .child(self.workspace_switcher_button(cx))
             })
             .child(
                 div()
@@ -870,6 +927,7 @@ fn history_button(
 fn search_bounds(window: &Window) -> (f32, f32) {
     let width =
         (window.viewport_size().width.as_f32() - 2.0 * crate::design::WINDOW_FRAME_INSET).max(0.0);
-    let search_width = (width - 340.0).clamp(120.0, 520.0);
-    ((width - search_width) / 2.0, search_width)
+    let search_width = (width - 420.0).clamp(120.0, 520.0);
+    let left = 136.0 + ((width - 252.0 - 136.0 - search_width - 32.0) / 2.0).max(0.0);
+    (left, search_width)
 }

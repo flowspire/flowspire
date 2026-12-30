@@ -11,3 +11,4 @@ mod preferences;
 mod welcome;
 pub mod window;
 mod workspace_bar;
+mod workspaces;
