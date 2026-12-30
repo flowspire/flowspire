@@ -720,7 +720,7 @@ impl MainWindow {
                             .gap(px(4.0))
                             .rounded(px(CHROME_CORNER_RADIUS))
                             .overflow_hidden()
-                            .bg(if light { rgb(0xffffff) } else { rgb(0x303136) })
+                            .bg(if light { rgb(0xe1e1e7) } else { rgb(0x303136) })
                             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
                                 match event.keystroke.key.to_lowercase().as_str() {
                                     "down" => this.move_search_selection(1, cx),

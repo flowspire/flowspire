@@ -564,7 +564,6 @@ impl MainWindow {
                 cx.listener(|this, _, window, cx| this.workspace_action(Action::Close, window, cx)),
             );
         if panel == Panel::Switcher {
-            let current = &self.workspaces.store.workspaces[0];
             let mut menu = card()
                 .id("workspace-switcher-menu")
                 .absolute()
@@ -587,20 +586,11 @@ impl MainWindow {
                     index == 0,
                 ));
             }
-            menu = menu
-                .child(action("View all".into(), Action::All, false))
-                .child(action("Add workspace".into(), Action::Edit(None), false))
-                .child(divider())
-                .child(action(
-                    "Edit workspace".into(),
-                    Action::Edit(Some(current.id)),
-                    false,
-                ))
-                .child(action(
-                    "Delete workspace".into(),
-                    Action::DeletePrompt(current.id),
-                    false,
-                ));
+            menu = menu.child(divider()).child(action(
+                "View all workspaces".into(),
+                Action::All,
+                false,
+            ));
             if let Some(error) = &self.workspaces.error {
                 menu = menu.child(div().px(px(10.0)).text_size(px(12.0)).child(error.clone()));
             }
@@ -615,10 +605,12 @@ impl MainWindow {
         }
         let mut content = card()
             .id("workspace-manager-dialog")
-            .w(px(if panel == Panel::All { 560.0 } else { 420.0 }))
+            .w(px(560.0))
+            .h(px(440.0))
             .occlude()
             .p(px(24.0))
             .gap(px(12.0))
+            .justify_between()
             .text_color(foreground);
         let dialog_button =
             |label: &'static str, action: Action, primary: bool| {
@@ -666,6 +658,29 @@ impl MainWindow {
                         .text_color(muted),
                 )
         };
+        let card_control = |id: u64, action: Action, icon: &'static [u8], label: &'static str| {
+            div()
+                .id(format!("workspace-card-{id}-{label}"))
+                .size(px(24.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(6.0))
+                .cursor_pointer()
+                .aria_label(label)
+                .hover(|button| {
+                    if matches!(action, Action::DeletePrompt(_)) {
+                        button.bg(rgb(0xc42b1c))
+                    } else {
+                        button.bg(hover)
+                    }
+                })
+                .child(svg().data(icon).size(px(14.0)).text_color(muted))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.workspace_action(action, window, cx);
+                }))
+        };
         let heading = |icon: WorkspaceIcon, title: &'static str| {
             div()
                 .flex()
@@ -701,7 +716,8 @@ impl MainWindow {
                 );
                 let mut cards = div()
                     .w_full()
-                    .max_h(px(320.0))
+                    .flex_1()
+                    .min_h_0()
                     .overflow_y_scrollbar()
                     .flex()
                     .flex_wrap()
@@ -713,7 +729,7 @@ impl MainWindow {
                         div()
                             .id(("workspace-card", id))
                             .w(px(156.0))
-                            .h(px(144.0))
+                            .h(px(156.0))
                             .rounded(px(10.0))
                             .border_1()
                             .border_color(border)
@@ -725,7 +741,7 @@ impl MainWindow {
                             .flex_col()
                             .items_center()
                             .justify_center()
-                            .gap(px(12.0))
+                            .gap(px(6.0))
                             .cursor_pointer()
                             .child(
                                 div()
@@ -737,6 +753,26 @@ impl MainWindow {
                                     .child(workspace.name.clone()),
                             )
                             .child(avatar(workspace.icon, 56.0, 26.0))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(4.0))
+                                    .child(card_control(
+                                        id,
+                                        Action::Edit(Some(id)),
+                                        include_bytes!("../../../assets/icons/workspace-edit.svg"),
+                                        "Edit",
+                                    ))
+                                    .child(card_control(
+                                        id,
+                                        Action::DeletePrompt(id),
+                                        include_bytes!(
+                                            "../../../assets/icons/workspace-delete.svg"
+                                        ),
+                                        "Delete",
+                                    )),
+                            )
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.workspace_action(Action::Select(id), window, cx)
                             })),
@@ -746,7 +782,7 @@ impl MainWindow {
                     div()
                         .id("add-workspace-card")
                         .w(px(156.0))
-                        .h(px(144.0))
+                        .h(px(156.0))
                         .rounded(px(10.0))
                         .border_1()
                         .border_color(border)
@@ -828,19 +864,45 @@ impl MainWindow {
                                 "New workspace"
                             })),
                     )
-                    .child(div().text_size(px(13.0)).child("Workspace name"))
                     .child(
-                        Input::new(&self.workspaces.name_input)
-                            .w_full()
-                            .aria_label("Workspace name"),
+                        div().w_full().flex().flex_col().items_center().child(
+                            div()
+                                .w(px(400.0))
+                                .flex()
+                                .flex_col()
+                                .gap(px(8.0))
+                                .child(div().text_size(px(13.0)).child("Workspace name"))
+                                .child(
+                                    div()
+                                        .h(px(38.0))
+                                        .px(px(12.0))
+                                        .flex()
+                                        .items_center()
+                                        .rounded(px(8.0))
+                                        .border_1()
+                                        .border_color(border)
+                                        .bg(if light { rgb(0xe9e9ee) } else { rgb(0x35363d) })
+                                        .child(
+                                            Input::new(&self.workspaces.name_input)
+                                                .appearance(false)
+                                                .bordered(false)
+                                                .px_0()
+                                                .py_0()
+                                                .w_full()
+                                                .text_color(foreground)
+                                                .aria_label("Workspace name"),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .pt(px(8.0))
+                                        .text_size(px(12.0))
+                                        .text_color(muted)
+                                        .child("Workspace icon"),
+                                )
+                                .child(icons),
+                        ),
                     )
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(muted)
-                            .child("Workspace icon"),
-                    )
-                    .child(icons)
                     .child(
                         div()
                             .w_full()
@@ -882,7 +944,7 @@ impl MainWindow {
                             .child("Keep at least one workspace."),
                     );
                 }
-                content = content.child(dialog_button("Cancel", Action::Close, false));
+                content = content.child(dialog_button("Cancel", Action::All, false));
             }
             _ => {}
         }
