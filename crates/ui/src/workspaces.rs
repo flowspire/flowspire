@@ -661,11 +661,12 @@ impl MainWindow {
         let card_control = |id: u64, action: Action, icon: &'static [u8], label: &'static str| {
             div()
                 .id(format!("workspace-card-{id}-{label}"))
-                .size(px(24.0))
+                .size(px(26.0))
                 .flex()
                 .items_center()
                 .justify_center()
                 .rounded(px(6.0))
+                .bg(if light { rgb(0xdcdce2) } else { rgb(0x242428) })
                 .cursor_pointer()
                 .aria_label(label)
                 .hover(|button| {
@@ -728,6 +729,7 @@ impl MainWindow {
                     cards = cards.child(
                         div()
                             .id(("workspace-card", id))
+                            .relative()
                             .w(px(156.0))
                             .h(px(156.0))
                             .rounded(px(10.0))
@@ -755,6 +757,9 @@ impl MainWindow {
                             .child(avatar(workspace.icon, 56.0, 26.0))
                             .child(
                                 div()
+                                    .absolute()
+                                    .top(px(6.0))
+                                    .right(px(6.0))
                                     .flex()
                                     .items_center()
                                     .gap(px(4.0))
