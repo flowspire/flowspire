@@ -730,6 +730,7 @@ impl MainWindow {
                         div()
                             .id(("workspace-card", id))
                             .relative()
+                            .group("workspace-card")
                             .w(px(156.0))
                             .h(px(156.0))
                             .rounded(px(10.0))
@@ -763,6 +764,8 @@ impl MainWindow {
                                     .flex()
                                     .items_center()
                                     .gap(px(4.0))
+                                    .invisible()
+                                    .group_hover("workspace-card", |style| style.visible())
                                     .child(card_control(
                                         id,
                                         Action::Edit(Some(id)),
