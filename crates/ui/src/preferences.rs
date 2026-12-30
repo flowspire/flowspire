@@ -173,7 +173,7 @@ fn system_light_theme() -> bool {
     })
 }
 
-fn path() -> PathBuf {
+pub(crate) fn path() -> PathBuf {
     std::env::var_os("APPDATA")
         .or_else(|| std::env::var_os("XDG_CONFIG_HOME"))
         .map(PathBuf::from)

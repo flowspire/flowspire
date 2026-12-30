@@ -46,6 +46,7 @@ The checked-in product is an evolving application shell. It has a custom window 
 │           ├── lib.rs                # Declares UI modules and public window/navigation API
 │           ├── window.rs             # App startup, MainWindow state, root layout and chrome
 │           ├── workspace_bar.rs      # Workspace tabs, destination history, and search
+│           ├── workspaces.rs         # Named workspace switching and saved tab histories
 │           ├── navigation/
 │           │   ├── mod.rs            # Re-exports Navigation
 │           │   └── view.rs           # Primary rail and contextual navigation panel
