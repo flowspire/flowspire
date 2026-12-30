@@ -23,13 +23,19 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 ## GitHub releases
 
-Push a version tag to build and publish platform packages for Windows x64,
-macOS Intel, macOS Apple Silicon, and Linux x64. A tag such as `v1.0.0` creates
-a stable GitHub Release. A tag such as `v1.0.0-beta-0.0.0` creates a GitHub
-prerelease. Each workflow runs formatting, workspace compilation, tests, and
-Clippy on Windows before building the packages. Linux builds install the GPUI
-system libraries in the workflow; Linux users may also need those libraries to
-run the binary on their distribution.
+Start **Build and release** manually in the Actions tab and choose `patch` or
+`minor`. The workflow finds the latest stable version tag, calculates the next
+version (for example, `v1.3.2` becomes `v1.3.3` or `v1.4.0`), and publishes a
+GitHub Release with that tag.
+
+Start **Build beta artifacts** manually to publish a prerelease based on the
+latest stable release. For example, the first beta after `v1.3.2` is
+`v1.3.2-beta-0.0.0`; each next beta increments the final number. Both workflows
+build packages for Windows x64, macOS Intel, macOS Apple Silicon, and Linux
+x64. They run formatting, workspace compilation, tests, and Clippy on Windows
+before building. Linux builds install the GPUI system libraries in the
+workflow; Linux users may also need those libraries to run the binary on their
+distribution.
 
 ## GPUI platform requirements
 

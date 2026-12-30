@@ -25,7 +25,7 @@ The checked-in product is an evolving application shell. It has a custom window 
 ├── Cargo.lock                        # Locked Rust dependency graph
 ├── .gitignore                        # Ignores Cargo's target/ output and PDB files
 ├── .github/
-│   └── workflows/                    # CI checks and tag-triggered stable/beta releases
+│   └── workflows/                    # CI checks and manually started stable/beta releases
 ├── assets/
 │   ├── flowspire-mark.svg            # Brand mark
 │   ├── flowspire.ico.base64          # Windows app icon source embedded by build.rs
