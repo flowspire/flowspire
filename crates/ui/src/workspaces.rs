@@ -1,6 +1,10 @@
 //! Named workspaces and their saved tab histories.
 
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 use gpui::prelude::*;
 use gpui::{div, px, rgb, rgba, svg, AnyElement, Context, Entity, IntoElement, Window};
@@ -19,7 +23,53 @@ struct Workspace {
     id: u64,
     name: String,
     #[serde(default)]
+    icon: WorkspaceIcon,
+    #[serde(default)]
     snapshot: WorkspaceSnapshot,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+enum WorkspaceIcon {
+    #[default]
+    Apps,
+    Folder,
+    Briefcase,
+    Person,
+    Home,
+    Star,
+}
+
+impl WorkspaceIcon {
+    const ALL: [Self; 6] = [
+        Self::Apps,
+        Self::Folder,
+        Self::Briefcase,
+        Self::Person,
+        Self::Home,
+        Self::Star,
+    ];
+
+    fn asset(self) -> &'static [u8] {
+        match self {
+            Self::Apps => include_bytes!("../../../assets/icons/workspace-apps.svg"),
+            Self::Folder => include_bytes!("../../../assets/icons/workspace-folder.svg"),
+            Self::Briefcase => include_bytes!("../../../assets/icons/workspace-briefcase.svg"),
+            Self::Person => include_bytes!("../../../assets/icons/workspace-person.svg"),
+            Self::Home => include_bytes!("../../../assets/icons/workspace-home.svg"),
+            Self::Star => include_bytes!("../../../assets/icons/workspace-star.svg"),
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Apps => "Apps",
+            Self::Folder => "Folder",
+            Self::Briefcase => "Briefcase",
+            Self::Person => "Person",
+            Self::Home => "Home",
+            Self::Star => "Star",
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -34,6 +84,7 @@ impl Default for WorkspaceStore {
             workspaces: vec![Workspace {
                 id: 1,
                 name: "Workspace".into(),
+                icon: WorkspaceIcon::default(),
                 snapshot: WorkspaceSnapshot::default(),
             }],
         }
@@ -110,12 +161,14 @@ mod tests {
         store.workspaces.push(Workspace {
             id: 2,
             name: "Personal".into(),
+            icon: WorkspaceIcon::Star,
             snapshot: WorkspaceSnapshot::default(),
         });
         let json = serde_json::to_string(&store).unwrap();
         let restored: WorkspaceStore = serde_json::from_str(&json).unwrap();
         assert_eq!(restored.workspaces[0].name, "Workspace");
         assert_eq!(restored.workspaces[1].name, "Personal");
+        assert!(restored.workspaces[1].icon == WorkspaceIcon::Star);
     }
 }
 
@@ -130,6 +183,7 @@ enum Panel {
 
 #[derive(Clone, Copy, Debug)]
 enum Action {
+    Toggle,
     Select(u64),
     All,
     Edit(Option<u64>),
@@ -137,6 +191,7 @@ enum Action {
     Delete(u64),
     Save,
     Close,
+    Icon(WorkspaceIcon),
 }
 
 pub(crate) struct WorkspaceManager {
@@ -145,6 +200,9 @@ pub(crate) struct WorkspaceManager {
     name_input: Entity<InputState>,
     error: Option<String>,
     load_error: Option<String>,
+    selected_icon: WorkspaceIcon,
+    caret_progress: f32,
+    caret_generation: u64,
 }
 
 impl WorkspaceManager {
@@ -155,6 +213,9 @@ impl WorkspaceManager {
             load_error: error.clone(),
             error,
             panel: Panel::Closed,
+            selected_icon: WorkspaceIcon::default(),
+            caret_progress: 0.0,
+            caret_generation: 0,
             name_input: cx.new(|cx| InputState::new(window, cx).placeholder("Workspace name")),
         }
     }
@@ -179,6 +240,13 @@ impl WorkspaceManager {
 impl MainWindow {
     fn workspace_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
         match action {
+            Action::Toggle => {
+                self.workspaces.panel = if self.workspaces.panel == Panel::Switcher {
+                    Panel::Closed
+                } else {
+                    Panel::Switcher
+                };
+            }
             Action::Select(id) => self.select_workspace(id, cx),
             Action::All => self.workspaces.panel = Panel::All,
             Action::Edit(id) => self.edit_workspace(id, window, cx),
@@ -189,8 +257,49 @@ impl MainWindow {
             Action::Delete(id) => self.delete_workspace(id, cx),
             Action::Save => self.save_workspace_name(cx),
             Action::Close => self.workspaces.panel = Panel::Closed,
+            Action::Icon(icon) => self.workspaces.selected_icon = icon,
         }
+        self.animate_workspace_caret(cx);
         cx.notify();
+    }
+
+    fn animate_workspace_caret(&mut self, cx: &mut Context<Self>) {
+        let target = if self.workspaces.panel == Panel::Switcher {
+            1.0
+        } else {
+            0.0
+        };
+        let start = self.workspaces.caret_progress;
+        self.workspaces.caret_generation += 1;
+        let generation = self.workspaces.caret_generation;
+        if cx.reduce_motion() || (target - start).abs() < 0.001 {
+            self.workspaces.caret_progress = target;
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            let started = Instant::now();
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(12))
+                    .await;
+                let progress = (started.elapsed().as_secs_f32() / 0.14).min(1.0);
+                let eased = progress * progress * (3.0 - 2.0 * progress);
+                let done = this
+                    .update(cx, |this, cx| {
+                        if this.workspaces.caret_generation != generation {
+                            return true;
+                        }
+                        this.workspaces.caret_progress = start + (target - start) * eased;
+                        cx.notify();
+                        progress >= 1.0
+                    })
+                    .unwrap_or(true);
+                if done {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     pub(crate) fn save_current_workspace(&mut self) {
@@ -223,6 +332,9 @@ impl MainWindow {
             .and_then(|id| self.workspaces.store.workspaces.iter().find(|w| w.id == id))
             .map_or_else(String::new, |w| w.name.clone());
         self.workspaces.panel = Panel::Edit(id);
+        self.workspaces.selected_icon = id
+            .and_then(|id| self.workspaces.store.workspaces.iter().find(|w| w.id == id))
+            .map_or_else(WorkspaceIcon::default, |w| w.icon);
         self.workspaces.error = None;
         self.workspaces.name_input.update(cx, |input, cx| {
             input.set_value(name, window, cx);
@@ -256,6 +368,7 @@ impl MainWindow {
                 .find(|w| w.id == id)
             {
                 workspace.name = name;
+                workspace.icon = self.workspaces.selected_icon;
             }
             self.workspaces.panel = Panel::All;
             self.save_current_workspace();
@@ -272,6 +385,7 @@ impl MainWindow {
             self.workspaces.store.workspaces.push(Workspace {
                 id,
                 name,
+                icon: self.workspaces.selected_icon,
                 snapshot: WorkspaceSnapshot::default(),
             });
             self.select_workspace(id, cx);
@@ -313,7 +427,7 @@ impl MainWindow {
             .right(px(104.0))
             .top(px((WORKSPACE_TITLEBAR_HEIGHT - CHROME_CONTROL_SIZE) / 2.0))
             .h(px(CHROME_CONTROL_SIZE))
-            .max_w(px(144.0))
+            .w(px(144.0))
             .flex()
             .items_center()
             .gap(px(4.0))
@@ -327,31 +441,36 @@ impl MainWindow {
             .hover(|style| style.bg(rgb(if light { 0xdcdce2 } else { COLOR_HOVER })))
             .cursor_pointer()
             .child(
+                svg()
+                    .data(self.workspaces.store.workspaces[0].icon.asset())
+                    .size(px(16.0))
+                    .flex_shrink_0()
+                    .text_color(muted),
+            )
+            .child(
                 div()
+                    .flex_1()
                     .min_w_0()
                     .text_ellipsis()
                     .child(self.workspaces.store.workspaces[0].name.clone()),
             )
             .child(
                 svg()
-                    .data(include_bytes!("../../../assets/icons/caret-down.svg"))
+                    .data(include_bytes!(
+                        "../../../assets/icons/caret-down-filled.svg"
+                    ))
                     .size(px(16.0))
                     .flex_shrink_0()
                     .text_color(muted)
-                    .with_transformation(gpui::Transformation::rotate(gpui::radians(if open {
-                        std::f32::consts::PI
-                    } else {
-                        0.0
-                    }))),
+                    .with_transformation(gpui::Transformation::rotate(gpui::radians(
+                        std::f32::consts::PI * self.workspaces.caret_progress,
+                    ))),
             )
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.workspaces.panel = if this.workspaces.panel == Panel::Switcher {
-                    Panel::Closed
-                } else {
-                    Panel::Switcher
-                };
-                cx.notify();
-            }))
+            .on_click(
+                cx.listener(|this, _, window, cx| {
+                    this.workspace_action(Action::Toggle, window, cx)
+                }),
+            )
     }
 
     pub(crate) fn workspace_manager_view(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -365,26 +484,65 @@ impl MainWindow {
         let background = rgb(if light { 0xffffff } else { 0x29292c });
         let hover = rgb(if light { 0xe9e9ee } else { COLOR_HOVER });
         let border = rgb(if light { 0xcacacf } else { COLOR_BORDER });
-        let action =
-            |label: String, action: Action, selected: bool| {
-                div()
-                    .id(format!("workspace-action-{action:?}"))
-                    .w_full()
-                    .h(px(30.0))
-                    .px(px(10.0))
-                    .flex()
-                    .items_center()
-                    .rounded(px(6.0))
-                    .text_size(px(13.0))
-                    .text_color(foreground)
-                    .when(selected, |row| row.bg(hover))
-                    .hover(|row| row.bg(hover))
-                    .cursor_pointer()
-                    .child(label)
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.workspace_action(action, window, cx)
-                    }))
+        let action = |label: String, action: Action, selected: bool| {
+            let icon = match action {
+                Action::Select(id) => self
+                    .workspaces
+                    .store
+                    .workspaces
+                    .iter()
+                    .find(|workspace| workspace.id == id)
+                    .map_or(WorkspaceIcon::Apps, |workspace| workspace.icon)
+                    .asset(),
+                Action::All => {
+                    include_bytes!("../../../assets/icons/workspace-list.svg").as_slice()
+                }
+                Action::Edit(Some(_)) => {
+                    include_bytes!("../../../assets/icons/workspace-edit.svg").as_slice()
+                }
+                Action::Edit(None) => include_bytes!("../../../assets/icons/add.svg").as_slice(),
+                Action::DeletePrompt(_) | Action::Delete(_) => {
+                    include_bytes!("../../../assets/icons/workspace-delete.svg").as_slice()
+                }
+                Action::Save => include_bytes!("../../../assets/icons/checkmark.svg").as_slice(),
+                Action::Close => include_bytes!("../../../assets/icons/close.svg").as_slice(),
+                _ => WorkspaceIcon::Apps.asset(),
             };
+            let danger = matches!(action, Action::DeletePrompt(_) | Action::Delete(_));
+            div()
+                .id(format!("workspace-action-{action:?}"))
+                .w_full()
+                .h(px(30.0))
+                .px(px(10.0))
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .rounded(px(6.0))
+                .text_size(px(13.0))
+                .text_color(foreground)
+                .when(selected, |row| row.bg(hover))
+                .hover(|row| {
+                    if danger {
+                        row.bg(rgb(0xc42b1c)).text_color(rgb(0xffffff))
+                    } else {
+                        row.bg(hover)
+                    }
+                })
+                .cursor_pointer()
+                .child(
+                    svg()
+                        .data(icon)
+                        .size(px(16.0))
+                        .flex_shrink_0()
+                        .text_color(muted),
+                )
+                .child(label)
+                .on_click(
+                    cx.listener(move |this, _, window, cx| {
+                        this.workspace_action(action, window, cx)
+                    }),
+                )
+        };
         let divider = || div().w_full().h(px(1.0)).my(px(5.0)).bg(border);
         let card = || {
             div()
@@ -410,8 +568,8 @@ impl MainWindow {
                 .id("workspace-switcher-menu")
                 .absolute()
                 .top(px(WINDOW_FRAME_INSET + WORKSPACE_TITLEBAR_HEIGHT))
-                .right(px(WINDOW_FRAME_INSET + 104.0))
-                .w(px(224.0))
+                .right(px(WINDOW_FRAME_INSET + 84.0))
+                .w(px(184.0))
                 .occlude()
                 .child(
                     div()
@@ -430,6 +588,7 @@ impl MainWindow {
             }
             menu = menu
                 .child(action("View all".into(), Action::All, false))
+                .child(action("Add workspace".into(), Action::Edit(None), false))
                 .child(divider())
                 .child(action(
                     "Edit workspace".into(),
@@ -460,6 +619,15 @@ impl MainWindow {
             .p(px(16.0))
             .gap(px(8.0))
             .text_color(foreground);
+        let heading = |icon: WorkspaceIcon, title: &'static str| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(18.0))
+                .child(svg().data(icon.asset()).size(px(20.0)).text_color(muted))
+                .child(title)
+        };
         match panel {
             Panel::All => {
                 content = content.child(div().text_size(px(18.0)).child("Workspaces"));
@@ -476,17 +644,61 @@ impl MainWindow {
                     .child(action("Close".into(), Action::Close, false));
             }
             Panel::Edit(id) => {
+                let mut icons = div().flex().items_center().gap(px(4.0));
+                for icon in WorkspaceIcon::ALL {
+                    icons = icons.child(
+                        div()
+                            .id(format!("workspace-icon-{}", icon.label()))
+                            .size(px(32.0))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(6.0))
+                            .when(icon == self.workspaces.selected_icon, |button| {
+                                button.bg(hover)
+                            })
+                            .hover(|button| button.bg(hover))
+                            .cursor_pointer()
+                            .aria_label(icon.label())
+                            .child(
+                                svg()
+                                    .data(icon.asset())
+                                    .size(px(18.0))
+                                    .text_color(foreground),
+                            )
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.workspace_action(Action::Icon(icon), window, cx)
+                            })),
+                    );
+                }
                 content = content
-                    .child(div().text_size(px(18.0)).child(if id.is_some() {
-                        "Edit workspace"
-                    } else {
-                        "New workspace"
-                    }))
+                    .child(heading(
+                        self.workspaces.selected_icon,
+                        if id.is_some() {
+                            "Edit workspace"
+                        } else {
+                            "New workspace"
+                        },
+                    ))
                     .child(Input::new(&self.workspaces.name_input).aria_label("Workspace name"))
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .text_color(muted)
+                            .child("Workspace icon"),
+                    )
+                    .child(icons)
                     .child(action("Save".into(), Action::Save, false))
                     .child(action("Cancel".into(), Action::All, false));
             }
             Panel::Delete(id) => {
+                let icon = self
+                    .workspaces
+                    .store
+                    .workspaces
+                    .iter()
+                    .find(|w| w.id == id)
+                    .map_or(WorkspaceIcon::default(), |w| w.icon);
                 let name = self
                     .workspaces
                     .store
@@ -494,13 +706,11 @@ impl MainWindow {
                     .iter()
                     .find(|w| w.id == id)
                     .map_or("Workspace", |w| w.name.as_str());
-                content = content
-                    .child(div().text_size(px(18.0)).child("Delete workspace"))
-                    .child(
-                        div()
-                            .text_size(px(13.0))
-                            .child(format!("Delete \"{name}\" and its saved tabs?")),
-                    );
+                content = content.child(heading(icon, "Delete workspace")).child(
+                    div()
+                        .text_size(px(13.0))
+                        .child(format!("Delete \"{name}\" and its saved tabs?")),
+                );
                 if self.workspaces.store.workspaces.len() > 1 {
                     content = content.child(action("Delete".into(), Action::Delete(id), false));
                 } else {
