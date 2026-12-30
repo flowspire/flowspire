@@ -709,6 +709,9 @@ impl MainWindow {
                     .child(
                         div()
                             .id("global-search-field")
+                            .absolute()
+                            .left(px(search_left))
+                            .top(px((TOOL_ROW - CHROME_CONTROL_SIZE) / 2.0))
                             .w(px(search_width))
                             .h(px(CHROME_CONTROL_SIZE))
                             .px(px(8.0))
