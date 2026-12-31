@@ -21,6 +21,17 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
+CI runs formatting, Clippy and workspace tests on Windows for pull requests
+that change code or build inputs, and for pushes to `main` and release
+checks. Pull requests changing only the documented Markdown files, skill
+instructions, skill lock file or PR template skip the Rust steps. Unknown
+paths and failed comparisons run the full checks.
+
+Clippy checks the workspace and all targets, so CI does not repeat a separate
+`cargo check`. Cargo reuses cached dependencies when available. The first run
+or a changed dependency set may still take longer. A cache hit never skips
+Clippy or tests. Cache reuse depends on GitHub Actions cache availability.
+
 ## GitHub releases
 
 Start **Build and release** manually in the Actions tab and choose `patch` or

@@ -143,36 +143,6 @@ impl WorkspaceStore {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn workspace_names_are_validated_without_rejecting_renames() {
-        let store = WorkspaceStore::default();
-        assert!(store.validate_name("", None).is_err());
-        assert!(store.validate_name("workspace", None).is_err());
-        assert!(store.validate_name("Workspace", Some(1)).is_ok());
-        assert!(store.validate_name("Personal", None).is_ok());
-    }
-
-    #[test]
-    fn workspace_store_round_trips() {
-        let mut store = WorkspaceStore::default();
-        store.workspaces.push(Workspace {
-            id: 2,
-            name: "Personal".into(),
-            icon: WorkspaceIcon::Star,
-            snapshot: WorkspaceSnapshot::default(),
-        });
-        let json = serde_json::to_string(&store).unwrap();
-        let restored: WorkspaceStore = serde_json::from_str(&json).unwrap();
-        assert_eq!(restored.workspaces[0].name, "Workspace");
-        assert_eq!(restored.workspaces[1].name, "Personal");
-        assert!(restored.workspaces[1].icon == WorkspaceIcon::Star);
-    }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Panel {
     Closed,
@@ -1010,5 +980,35 @@ impl MainWindow {
                 .child(content)
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn workspace_names_are_validated_without_rejecting_renames() {
+        let store = WorkspaceStore::default();
+        assert!(store.validate_name("", None).is_err());
+        assert!(store.validate_name("workspace", None).is_err());
+        assert!(store.validate_name("Workspace", Some(1)).is_ok());
+        assert!(store.validate_name("Personal", None).is_ok());
+    }
+
+    #[test]
+    fn workspace_store_round_trips() {
+        let mut store = WorkspaceStore::default();
+        store.workspaces.push(Workspace {
+            id: 2,
+            name: "Personal".into(),
+            icon: WorkspaceIcon::Star,
+            snapshot: WorkspaceSnapshot::default(),
+        });
+        let json = serde_json::to_string(&store).unwrap();
+        let restored: WorkspaceStore = serde_json::from_str(&json).unwrap();
+        assert_eq!(restored.workspaces[0].name, "Workspace");
+        assert_eq!(restored.workspaces[1].name, "Personal");
+        assert!(restored.workspaces[1].icon == WorkspaceIcon::Star);
     }
 }
