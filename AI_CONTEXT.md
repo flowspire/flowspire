@@ -13,6 +13,9 @@ The checked-in product is an evolving application shell. It has a custom window 
 ```text
 .
 ├── AGENTS.md                         # Instructions automatically useful to AI contributors
+├── .agents/skills/                   # Repository-specific Rust and product/UI agent skills
+│   ├── flowspire-rust/SKILL.md       # Rust practices for this workspace and its boundaries
+│   └── flowspire-product-design/SKILL.md # Product and GPUI design guidance for future work
 ├── AI_CONTEXT.md                     # This project map and behavior guide
 ├── ARCHITECTURE.md                   # Short architecture summary
 ├── DEVELOPMENT.md                    # Build, run, and verification commands
@@ -217,3 +220,4 @@ When asking an AI assistant to make a change, state the goal and expected behavi
 > Add a real Settings page for the existing sidebar destination. Keep the current preference file format compatible, match the current GPUI UI patterns, and update the project guide. Implement the change and run formatting plus the workspace checks.
 
 The assistant should still inspect current source before editing; this guide is intended to shorten discovery, not freeze the architecture.
+
