@@ -21,6 +21,11 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
+These are also the deterministic checks run by GitHub Actions for pull requests
+and pushes to `main`. Run the relevant commands locally before opening a PR so
+CI feedback is quick. The CI job runs on Windows; it does not prove that native
+window behavior works on macOS or Linux.
+
 ## GitHub releases
 
 Start **Build and release** manually in the Actions tab and choose `patch` or
@@ -60,5 +65,8 @@ and memory usage depend on the platform and GPU.
 Keep the active application shell in `crates/ui`. Introduce feature modules, shared components, domain logic, persistence, and platform abstractions when an implemented feature needs them. Avoid adding empty crates or placeholder abstractions ahead of their first real use.
 
 See [AI_CONTEXT.md](AI_CONTEXT.md) for the current project map, implemented behavior, data locations, and suggested source files for common changes.
+
+See [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md) for the feature map,
+change workflow, and evidence to include when reporting verification.
 
 See [docs/README.md](docs/README.md) for the proposed extension-platform architecture. Treat it as planned behavior until implementation and tests land.
