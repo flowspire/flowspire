@@ -15,6 +15,8 @@ The checked-in product is an evolving application shell. It has a custom window 
 ├── AGENTS.md                         # Instructions automatically useful to AI contributors
 ├── .agents/skills/                   # Upstream skills installed for future contributors
 │   ├── frontend-design/SKILL.md      # Visual design guidance
+│   ├── how/, architect/, tdd/        # Upstream pstack engineering workflows
+│   ├── verify-flowspire/             # Local native verification instructions
 │   └── design-pattern-advisor/SKILL.md # Evidence-based pattern and extension-point choices
 ├── skills-lock.json                 # Skills CLI source and revision records
 ├── AI_CONTEXT.md                     # This project map and behavior guide
@@ -222,4 +224,3 @@ When asking an AI assistant to make a change, state the goal and expected behavi
 > Add a real Settings page for the existing sidebar destination. Keep the current preference file format compatible, match the current GPUI UI patterns, and update the project guide. Implement the change and run formatting plus the workspace checks.
 
 The assistant should still inspect current source before editing; this guide is intended to shorten discovery, not freeze the architecture.
-

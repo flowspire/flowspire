@@ -4,6 +4,14 @@ Before changing this repository, read [AI_CONTEXT.md](AI_CONTEXT.md) for the pro
 
 Use the existing upstream skills in `.agents/skills` when they fit the task: [frontend-design](.agents/skills/frontend-design/SKILL.md) for visual design, and [design-pattern-advisor](.agents/skills/design-pattern-advisor/SKILL.md) for concrete architecture and extension-point choices. Apply the design skill's visual principles to Flowspire's native GPUI interface, not its unrelated web stack examples. For extension design, use pattern advice only when there is a concrete change in behavior or boundary; follow the current contribution implementation and proposed-status notes below.
 
+The upstream pstack skills [how](.agents/skills/how/SKILL.md),
+[architect](.agents/skills/architect/SKILL.md), and
+[tdd](.agents/skills/tdd/SKILL.md) support tracing a subsystem, designing
+significant boundaries, and fixing bugs with a cheap regression test,
+respectively. Invoke them when relevant. Their Cursor model and delegation
+settings depend on the host. Work within the available tools and delegation
+permissions. For native verification use [verify-flowspire](.agents/skills/verify-flowspire/SKILL.md).
+
 Keep these facts in view:
 
 - This is a Rust 2021 Cargo workspace using GPUI Community Edition. The executable is in `crates/app`; the active application shell and UI are in `crates/ui`.
@@ -17,7 +25,6 @@ Keep these facts in view:
 - Update the relevant project documentation when code changes make this map inaccurate.
 
 For build, run, platform, and verification commands, see [DEVELOPMENT.md](DEVELOPMENT.md). Do not claim a native UI or platform check unless it was actually performed on that platform.
-
 
 For a task-oriented feature map, change sequence, and verification evidence
 guide, see [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).

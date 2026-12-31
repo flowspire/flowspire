@@ -1,5 +1,13 @@
 {
   "skills": {
+    "architect": {
+      "commit": "74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12",
+      "computedHash": "53de961f6f525ef7f953cb51d5eb226ac22e6a5d1f407c93c2b3855d190764f7",
+      "installMode": "copy",
+      "skillPath": "pstack/skills/architect/SKILL.md",
+      "source": "poteto/plugins",
+      "sourceType": "github"
+    },
     "design-pattern-advisor": {
       "commit": "d4299f1d51365adc7731c09ea19d8567244ef54e",
       "computedHash": "0cee113d3235fbf321e352306d55810c9a5372b92fc54b04eefd74f6fea402e5",
@@ -13,8 +21,23 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
       "sourceType": "github"
+    },
+    "how": {
+      "commit": "74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12",
+      "computedHash": "54c7cd81e0e11c6e2d5f9624f91a1c69f604ee92b88368d301b44705cc188ee0",
+      "installMode": "copy",
+      "skillPath": "pstack/skills/how/SKILL.md",
+      "source": "poteto/plugins",
+      "sourceType": "github"
+    },
+    "tdd": {
+      "commit": "74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12",
+      "computedHash": "68e88858fbba684d45d84ae985b6e249d4214205d3a21b43160e13051e0bf33f",
+      "installMode": "copy",
+      "skillPath": "pstack/skills/tdd/SKILL.md",
+      "source": "poteto/plugins",
+      "sourceType": "github"
     }
   },
   "version": 2
 }
-

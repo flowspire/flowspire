@@ -192,9 +192,19 @@ impl ExtensionsPage {
 
     fn fetch_catalog(&mut self, cx: &mut Context<Self>) {
         let client = cx.http_client();
+        let fixture = std::env::var_os("FLOWSPIRE_CATALOG_FIXTURE");
         self.loading = true;
         cx.spawn(async move |this, cx| {
             let result = async {
+                if let Some(path) = fixture {
+                    let body = fs::read(&path).map_err(|error| {
+                        anyhow::anyhow!(
+                            "Could not read catalog fixture {}: {error}",
+                            PathBuf::from(path).display()
+                        )
+                    })?;
+                    return parse_catalog(&body);
+                }
                 let response = client.get(CATALOG_URL, true).await?;
                 if !response.status.is_success() {
                     anyhow::bail!("Catalog request returned {}", response.status);

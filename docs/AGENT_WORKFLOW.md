@@ -8,7 +8,7 @@ before relying on either document.
 ## Change sequence
 
 1. **Define the user-visible result.** Describe the starting state, the action,
-   and the expected result. Include the target operating system or accessibility,
+   and the expected result. Include the target operating system or a11y,
    persistence, and compatibility constraints when they matter.
 2. **Trace the existing path.** Read the owning source module and its callers,
    state, persistence, and UI tests. Check `docs/PHASE_2_STATUS.md` and the
@@ -62,6 +62,11 @@ claim that the UI was “tested.” For example: “Windows 11; opened Settings,
 changed density, restarted, and confirmed the choice persisted.” Add or update
 automated tests for behavior that can be exercised reliably without a native
 window.
+
+Use the [Flowspire verification skill](../.agents/skills/verify-flowspire/SKILL.md)
+and `scripts/verify-flowspire.ps1` for an isolated native walkthrough. The
+helper supplies a local catalog and retains the temporary profile for relaunch.
+Record manual observations in the pull request template.
 
 ## Parallel work
 

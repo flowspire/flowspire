@@ -1,0 +1,22 @@
+{
+  "extensions": [
+    {
+      "id": "example-notes",
+      "name": "Example Notes",
+      "version": "1.0.0",
+      "kind": "Productivity",
+      "description": "A sample catalog entry for browsing and search.",
+      "author": "Flowspire fixture",
+      "source_url": "https://example.com/notes"
+    },
+    {
+      "id": "example-focus",
+      "name": "Example Focus",
+      "version": "1.0.0",
+      "kind": "Planning",
+      "description": "A second sample entry for category and empty search checks.",
+      "author": "Flowspire fixture",
+      "source_url": "https://example.com/focus"
+    }
+  ]
+}

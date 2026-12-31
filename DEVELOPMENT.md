@@ -69,4 +69,14 @@ See [AI_CONTEXT.md](AI_CONTEXT.md) for the current project map, implemented beha
 See [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md) for the feature map,
 change workflow, and evidence to include when reporting verification.
 
+For a native walkthrough, run `./scripts/verify-flowspire.ps1 -Action doctor`
+then `./scripts/verify-flowspire.ps1 -Action launch` in PowerShell. The launch
+builds the debug app and uses a temporary profile and local catalog fixture.
+Close the window to finish. To check persistence, relaunch with
+`-Profile '<printed profile path>' -NoBuild`. The profile remains on disk;
+remove that temporary directory when finished. The helper does not automate
+clicks or verify visual results. Normal launches use the regular profile and
+remote catalog. Setting `FLOWSPIRE_CATALOG_FIXTURE` to a JSON file explicitly
+overrides the catalog for that process.
+
 See [docs/README.md](docs/README.md) for the proposed extension-platform architecture. Treat it as planned behavior until implementation and tests land.
