@@ -18,3 +18,6 @@ Keep these facts in view:
 
 For build, run, platform, and verification commands, see [DEVELOPMENT.md](DEVELOPMENT.md). Do not claim a native UI or platform check unless it was actually performed on that platform.
 
+
+For a task-oriented feature map, change sequence, and verification evidence
+guide, see [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
