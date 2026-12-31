@@ -2,7 +2,7 @@
 
 Before changing this repository, read [AI_CONTEXT.md](AI_CONTEXT.md) for the project map, current behavior, persistence, and module ownership. Then inspect the relevant source files: the guide describes the checked-in implementation but source code is authoritative if they differ.
 
-For Rust implementation work, use the repository skill at [flowspire-rust](.agents/skills/flowspire-rust/SKILL.md). For new or revised UI, use [flowspire-product-design](.agents/skills/flowspire-product-design/SKILL.md). These skills are tailored to this codebase and complement the project map below.
+Use the existing upstream skills in `.agents/skills` when they fit the task: [frontend-design](.agents/skills/frontend-design/SKILL.md) for visual design, and [design-pattern-advisor](.agents/skills/design-pattern-advisor/SKILL.md) for concrete architecture and extension-point choices. Apply the design skill's visual principles to Flowspire's native GPUI interface, not its unrelated web stack examples. For extension design, use pattern advice only when there is a concrete change in behavior or boundary; follow the current contribution implementation and proposed-status notes below.
 
 Keep these facts in view:
 

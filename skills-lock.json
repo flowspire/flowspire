@@ -1,0 +1,20 @@
+{
+  "skills": {
+    "design-pattern-advisor": {
+      "commit": "d4299f1d51365adc7731c09ea19d8567244ef54e",
+      "computedHash": "0cee113d3235fbf321e352306d55810c9a5372b92fc54b04eefd74f6fea402e5",
+      "skillPath": "skills/design-pattern-advisor/SKILL.md",
+      "source": "Noorkhalel/saas-ai-skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
+

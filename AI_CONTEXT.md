@@ -13,9 +13,10 @@ The checked-in product is an evolving application shell. It has a custom window 
 ```text
 .
 ├── AGENTS.md                         # Instructions automatically useful to AI contributors
-├── .agents/skills/                   # Repository-specific Rust and product/UI agent skills
-│   ├── flowspire-rust/SKILL.md       # Rust practices for this workspace and its boundaries
-│   └── flowspire-product-design/SKILL.md # Product and GPUI design guidance for future work
+├── .agents/skills/                   # Upstream skills installed for future contributors
+│   ├── frontend-design/SKILL.md      # Visual design guidance
+│   └── design-pattern-advisor/SKILL.md # Evidence-based pattern and extension-point choices
+├── skills-lock.json                 # Skills CLI source and revision records
 ├── AI_CONTEXT.md                     # This project map and behavior guide
 ├── ARCHITECTURE.md                   # Short architecture summary
 ├── DEVELOPMENT.md                    # Build, run, and verification commands
