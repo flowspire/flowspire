@@ -20,6 +20,7 @@ The checked-in product is an evolving application shell. It has a custom window 
 ├── AI_CONTEXT.md                     # This project map and behavior guide
 ├── ARCHITECTURE.md                   # Short architecture summary
 ├── DEVELOPMENT.md                    # Build, run, and verification commands
+├── docs/AGENT_WORKFLOW.md            # Change workflow and feature verification map
 ├── LICENSE                           # PolyForm Noncommercial 1.0.0 terms for Flowspire-owned code
 ├── docs/                             # Proposed platform and extension contracts (Phase 1)
 │   ├── README.md                     # Documentation status and index
