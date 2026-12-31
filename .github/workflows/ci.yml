@@ -1,6 +1,10 @@
 name: CI
 
 on:
+  pull_request:
+  push:
+    branches:
+      - main
   workflow_call:
   workflow_dispatch:
 
@@ -14,20 +18,64 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: Determine whether Rust checks are needed
+        id: changes
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Run everything unless the complete PR diff is known to be docs only.
+          $runRust = $true
+          if ($env:EVENT_NAME -eq 'pull_request' -and $env:WORKFLOW_NAME -eq 'CI' -and $env:BASE_SHA -and $env:HEAD_SHA) {
+            $files = @(git diff --no-renames --name-only $env:BASE_SHA $env:HEAD_SHA --)
+            $diffSucceeded = $LASTEXITCODE -eq 0
+            if (-not $diffSucceeded) {
+              Write-Output 'Could not compare commits; running all Rust checks.'
+              $global:LASTEXITCODE = 0
+            }
+            if ($diffSucceeded -and $files.Count -gt 0) {
+              $codeFiles = @($files | Where-Object {
+                $_ -notmatch '^(AGENTS|AI_CONTEXT|ARCHITECTURE|DEVELOPMENT|README)\.md$' -and
+                $_ -notmatch '^docs/.+\.md$' -and
+                $_ -notmatch '^\.agents/skills/.+\.md$' -and
+                $_ -notmatch '^\.agents/skills/.+/LICENSE$' -and
+                $_ -ne 'skills-lock.json' -and
+                $_ -ne '.github/pull_request_template.md'
+              })
+              $runRust = $codeFiles.Count -gt 0
+            }
+          }
+          "rust=$($runRust.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          if (-not $runRust) {
+            Write-Output 'Documentation and skill changes only; Rust checks are unnecessary.'
+          }
 
       - name: Install stable Rust
+        if: steps.changes.outputs.rust == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
 
       - name: Check formatting
+        if: steps.changes.outputs.rust == 'true'
         run: cargo fmt --all -- --check
 
-      - name: Check workspace
-        run: cargo check --workspace
-
-      - name: Run tests
-        run: cargo test --workspace
+      - name: Cache Rust dependencies
+        if: steps.changes.outputs.rust == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: "false"
 
       - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        if: steps.changes.outputs.rust == 'true'
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        if: steps.changes.outputs.rust == 'true'
+        run: cargo test --locked --workspace
