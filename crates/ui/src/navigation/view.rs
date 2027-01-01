@@ -93,13 +93,42 @@ impl Navigation {
         window: &mut Window,
         cx: &mut Context<MainWindow>,
     ) -> (impl IntoElement, impl IntoElement) {
-        let foreground = rgb(if light { 0x242428 } else { COLOR_TEXT });
-        let secondary = rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED });
-        let border = rgb(if light { 0xd5d5da } else { COLOR_BORDER });
-        let rail_surface = rgb(if light { 0xf0f0f3 } else { COLOR_SIDEBAR });
+        let foreground = rgb(if light {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        });
+        let secondary = rgb(if light {
+            crate::design::LIGHT_TEXT_MUTED
+        } else {
+            COLOR_TEXT_MUTED
+        });
+        let icon_color = rgb(if light {
+            crate::design::LIGHT_TEXT_MUTED
+        } else {
+            crate::design::COLOR_ICON
+        });
+        let border = rgb(if light {
+            crate::design::LIGHT_BORDER
+        } else {
+            COLOR_BORDER
+        });
+        let rail_surface = rgb(if light {
+            crate::design::LIGHT_FIELD
+        } else {
+            COLOR_SIDEBAR
+        });
         let panel_surface = rgb(if light { 0xffffff } else { COLOR_FRAME });
-        let selected_surface = rgb(if light { 0xe4e4e9 } else { COLOR_SELECTED });
-        let hover_surface = rgb(if light { 0xe4e4e9 } else { COLOR_HOVER });
+        let selected_surface = rgb(if light {
+            crate::design::LIGHT_SELECTED
+        } else {
+            COLOR_SELECTED
+        });
+        let hover_surface = rgb(if light {
+            crate::design::LIGHT_SELECTED
+        } else {
+            COLOR_HOVER
+        });
         let factor = LAYOUT_SCALES[scale.min(4)];
         let row_height = DENSITY_ROWS[density.min(4)] * factor;
         let navigation_text = FONT_SIZES[font_size.min(4)] * factor;
@@ -153,7 +182,7 @@ impl Navigation {
                 &item.label,
                 NAVIGATION_ITEMS[0].1,
                 active == index + 2,
-                secondary,
+                icon_color,
                 accent,
                 selected_surface,
                 hover_surface,
@@ -168,7 +197,7 @@ impl Navigation {
                 NAVIGATION_ITEMS[EXTENSIONS_INDEX].0,
                 NAVIGATION_ITEMS[EXTENSIONS_INDEX].1,
                 active == EXTENSIONS_INDEX,
-                secondary,
+                icon_color,
                 accent,
                 selected_surface,
                 hover_surface,
@@ -179,7 +208,7 @@ impl Navigation {
                 NAVIGATION_ITEMS[1].0,
                 NAVIGATION_ITEMS[1].1,
                 active == 1,
-                secondary,
+                icon_color,
                 accent,
                 selected_surface,
                 hover_surface,

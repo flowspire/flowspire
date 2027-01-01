@@ -18,9 +18,9 @@ use crate::preferences::{
 };
 use crate::window::{MainWindow, ACCENTS, ACCENT_NAMES};
 
-const SETUP_FRAME_RADIUS: f32 = 14.0;
-const SETUP_CARD_RADIUS: f32 = 10.0;
-const SETUP_CONTROL_RADIUS: f32 = 8.0;
+const SETUP_FRAME_RADIUS: f32 = crate::design::CONTAINER_CORNER_RADIUS;
+const SETUP_CARD_RADIUS: f32 = 14.0;
+const SETUP_CONTROL_RADIUS: f32 = crate::design::CONTROL_CORNER_RADIUS;
 pub(crate) const SETUP_SIDEBAR_WIDTH: f32 = 230.0;
 
 impl MainWindow {
@@ -59,11 +59,27 @@ impl MainWindow {
             "You're all set!",
         ];
         let light = self.preferences.light_theme();
-        let outer = rgb(if light { 0xf7f7f9 } else { COLOR_WORKSPACE });
+        let outer = rgb(if light {
+            crate::design::LIGHT_FRAME
+        } else {
+            COLOR_WORKSPACE
+        });
         let surface = rgb(if light { 0xffffff } else { COLOR_FRAME });
-        let text = rgb(if light { 0x242428 } else { COLOR_TEXT });
-        let muted = rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED });
-        let border = rgb(if light { 0xd5d5da } else { COLOR_BORDER });
+        let text = rgb(if light {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        });
+        let muted = rgb(if light {
+            crate::design::LIGHT_TEXT_MUTED
+        } else {
+            COLOR_TEXT_MUTED
+        });
+        let border = rgb(if light {
+            crate::design::LIGHT_BORDER
+        } else {
+            COLOR_BORDER
+        });
 
         let step_content = div()
             .id(format!("setup-step-content-{step}"))
@@ -91,14 +107,18 @@ impl MainWindow {
         for (index, label) in step_names.iter().enumerate() {
             let current = index == step;
             let complete = index < step;
-            let connector = rgb(if light { 0xcacbd3 } else { 0x303034 });
+            let connector = rgb(if light {
+                crate::design::LIGHT_BORDER
+            } else {
+                COLOR_BORDER
+            });
             let completed_color = rgb(if light {
                 COLOR_ACCENT_SELECTED
             } else {
                 COLOR_ACCENT_TEXT
             });
             let completed_line = rgb(if light {
-                0x9278bf
+                crate::design::LIGHT_OUTLINE
             } else {
                 COLOR_ACCENT_SELECTED
             });
@@ -181,7 +201,7 @@ impl MainWindow {
                     )
                     .child(
                         div()
-                            .text_size(px(13.0))
+                            .text_size(px(14.0))
                             .when(current, |label| label.font_semibold())
                             .text_color(if current {
                                 text
@@ -268,7 +288,7 @@ impl MainWindow {
                             div()
                                 .px(px(22.0))
                                 .pb(px(8.0))
-                                .text_size(px(11.0))
+                                .text_size(px(13.0))
                                 .text_color(rgb(0xd96666))
                                 .child(error),
                         )
@@ -325,8 +345,16 @@ impl MainWindow {
     fn appearance_step(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let accent = rgb(ACCENTS[self.preferences.accent]);
         let light = self.preferences.light_theme();
-        let text = rgb(if light { 0x242428 } else { COLOR_TEXT });
-        let field = rgb(if light { 0xf1f1f5 } else { COLOR_FIELD });
+        let text = rgb(if light {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        });
+        let field = rgb(if light {
+            crate::design::LIGHT_FIELD
+        } else {
+            COLOR_FIELD
+        });
         let mut themes = div().flex().flex_wrap().gap(px(8.0));
         for (i, label) in ["System", "Dark", "Light"].iter().enumerate() {
             themes = themes.child(choice(
@@ -369,7 +397,7 @@ impl MainWindow {
                     .child(div().size(px(13.0)).rounded(px(7.0)).bg(rgb(ACCENTS[i])))
                     .child(
                         div()
-                            .text_size(px(11.0))
+                            .text_size(px(13.0))
                             .text_color(if self.preferences.accent == i {
                                 rgb(0xffffff)
                             } else {
@@ -384,7 +412,11 @@ impl MainWindow {
             );
         }
         let preview_surface = rgb(if light { 0xffffff } else { COLOR_FRAME });
-        let preview_bg = rgb(if light { 0xf1f1f5 } else { COLOR_WORKSPACE });
+        let preview_bg = rgb(if light {
+            crate::design::LIGHT_FIELD
+        } else {
+            COLOR_WORKSPACE
+        });
         let appearance_options = div()
             .flex()
             .flex_col()
@@ -502,7 +534,11 @@ impl MainWindow {
                     .items_center()
                     .gap(px(12.0))
                     .rounded(px(SETUP_CARD_RADIUS))
-                    .bg(rgb(if light { 0xeee8fa } else { 0x292239 }))
+                    .bg(rgb(if light {
+                        crate::design::LIGHT_FIELD
+                    } else {
+                        COLOR_FRAME
+                    }))
                     .child(
                         div()
                             .size(px(34.0))
@@ -511,7 +547,11 @@ impl MainWindow {
                             .items_center()
                             .justify_center()
                             .rounded(px(17.0))
-                            .bg(rgb(COLOR_ACCENT_SELECTED))
+                            .bg(rgb(if light {
+                                crate::design::LIGHT_SELECTED
+                            } else {
+                                COLOR_ACCENT_SELECTED
+                            }))
                             .child(
                                 svg()
                                     .data(include_bytes!(concat!(
@@ -519,7 +559,11 @@ impl MainWindow {
                                         "/../../assets/icons/checkmark.svg"
                                     )))
                                     .size(px(18.0))
-                                    .text_color(rgb(0xffffff)),
+                                    .text_color(rgb(if light {
+                                        crate::design::LIGHT_SUCCESS
+                                    } else {
+                                        crate::design::COLOR_SUCCESS
+                                    })),
                             ),
                     )
                     .child(
@@ -531,14 +575,18 @@ impl MainWindow {
                                 div()
                                     .text_size(px(14.0))
                                     .font_semibold()
-                                    .text_color(rgb(if light { 0x34234f } else { COLOR_TEXT }))
+                                    .text_color(rgb(if light {
+                                        crate::design::LIGHT_TEXT
+                                    } else {
+                                        COLOR_TEXT
+                                    }))
                                     .child("Your workspace is ready"),
                             )
                             .child(
                                 div()
-                                    .text_size(px(12.0))
+                                    .text_size(px(14.0))
                                     .text_color(rgb(if light {
-                                        0x635475
+                                        crate::design::LIGHT_TEXT_MUTED
                                     } else {
                                         COLOR_ACCENT_TEXT
                                     }))
@@ -594,9 +642,19 @@ fn preference_switch(
         .gap(px(12.0))
         .rounded(px(SETUP_CONTROL_RADIUS))
         .border_1()
-        .border_color(rgb(if light { 0xd5d5da } else { COLOR_BORDER }))
+        .border_color(rgb(if light {
+            crate::design::LIGHT_BORDER
+        } else {
+            COLOR_BORDER
+        }))
         .bg(rgb(if light { 0xffffff } else { COLOR_FRAME }))
-        .hover(move |style| style.bg(rgb(if light { 0xf1f1f5 } else { COLOR_HOVER })))
+        .hover(move |style| {
+            style.bg(rgb(if light {
+                crate::design::LIGHT_FIELD
+            } else {
+                COLOR_HOVER
+            }))
+        })
         .cursor_pointer()
         .child(
             div()
@@ -606,15 +664,23 @@ fn preference_switch(
                 .gap(px(3.0))
                 .child(
                     div()
-                        .text_size(px(13.0))
+                        .text_size(px(14.0))
                         .font_semibold()
-                        .text_color(rgb(if light { 0x242428 } else { COLOR_TEXT }))
+                        .text_color(rgb(if light {
+                            crate::design::LIGHT_TEXT
+                        } else {
+                            COLOR_TEXT
+                        }))
                         .child(title),
                 )
                 .child(
                     div()
-                        .text_size(px(11.0))
-                        .text_color(rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED }))
+                        .text_size(px(13.0))
+                        .text_color(rgb(if light {
+                            crate::design::LIGHT_TEXT_MUTED
+                        } else {
+                            COLOR_TEXT_MUTED
+                        }))
                         .child(description),
                 ),
         )
@@ -660,11 +726,31 @@ fn appearance_preview(
     font: usize,
     light: bool,
 ) -> impl IntoElement {
-    let text = rgb(if light { 0x242428 } else { COLOR_TEXT });
-    let muted = rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED });
-    let border = rgb(if light { 0xd5d5da } else { COLOR_BORDER });
-    let selected = rgb(if light { 0xe7e7ee } else { COLOR_SELECTED });
-    let field = rgb(if light { 0xf1f1f5 } else { COLOR_FRAME });
+    let text = rgb(if light {
+        crate::design::LIGHT_TEXT
+    } else {
+        COLOR_TEXT
+    });
+    let muted = rgb(if light {
+        crate::design::LIGHT_TEXT_MUTED
+    } else {
+        COLOR_TEXT_MUTED
+    });
+    let border = rgb(if light {
+        crate::design::LIGHT_BORDER
+    } else {
+        COLOR_BORDER
+    });
+    let selected = rgb(if light {
+        crate::design::LIGHT_SELECTED
+    } else {
+        COLOR_SELECTED
+    });
+    let field = rgb(if light {
+        crate::design::LIGHT_FIELD
+    } else {
+        COLOR_FRAME
+    });
     let row_height = [18.0, 20.0, 22.0, 24.0, 26.0][density.min(4)];
     let text_size = [8.0, 8.5, 9.0, 9.5, 10.0][font.min(4)];
     let preview_scale = LAYOUT_SCALES[scale.min(4)];
@@ -682,7 +768,7 @@ fn appearance_preview(
         .bg(surface)
         .child(
             div()
-                .text_size(px(11.0))
+                .text_size(px(13.0))
                 .font_semibold()
                 .text_color(text)
                 .child("Live preview"),
@@ -790,14 +876,26 @@ fn appearance_preview(
 
 fn label(text: &'static str, light: bool) -> impl IntoElement {
     div()
-        .text_size(px(11.0))
+        .text_size(px(13.0))
         .font_semibold()
-        .text_color(rgb(if light { 0x242428 } else { COLOR_TEXT }))
+        .text_color(rgb(if light {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        }))
         .child(text)
 }
 fn settings_group(title: &'static str, content: impl IntoElement, light: bool) -> impl IntoElement {
-    let text = rgb(if light { 0x242428 } else { COLOR_TEXT });
-    let border = rgb(if light { 0xd5d5da } else { COLOR_BORDER });
+    let text = rgb(if light {
+        crate::design::LIGHT_TEXT
+    } else {
+        COLOR_TEXT
+    });
+    let border = rgb(if light {
+        crate::design::LIGHT_BORDER
+    } else {
+        COLOR_BORDER
+    });
     let background = rgb(if light { 0xffffff } else { COLOR_WORKSPACE });
     div()
         .w_full()
@@ -819,9 +917,21 @@ fn settings_group(title: &'static str, content: impl IntoElement, light: bool) -
         .child(content)
 }
 fn summary_group(title: &'static str, rows: &[(&str, String)], light: bool) -> impl IntoElement {
-    let text = rgb(if light { 0x242428 } else { COLOR_TEXT });
-    let muted = rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED });
-    let border = rgb(if light { 0xd5d5da } else { COLOR_BORDER });
+    let text = rgb(if light {
+        crate::design::LIGHT_TEXT
+    } else {
+        COLOR_TEXT
+    });
+    let muted = rgb(if light {
+        crate::design::LIGHT_TEXT_MUTED
+    } else {
+        COLOR_TEXT_MUTED
+    });
+    let border = rgb(if light {
+        crate::design::LIGHT_BORDER
+    } else {
+        COLOR_BORDER
+    });
     let mut group = div()
         .w_full()
         .p(px(16.0))
@@ -850,13 +960,13 @@ fn summary_group(title: &'static str, rows: &[(&str, String)], light: bool) -> i
                 .gap(px(12.0))
                 .child(
                     div()
-                        .text_size(px(12.0))
+                        .text_size(px(14.0))
                         .text_color(muted)
                         .child(label.to_string()),
                 )
                 .child(
                     div()
-                        .text_size(px(13.0))
+                        .text_size(px(14.0))
                         .text_color(text)
                         .child(value.clone()),
                 ),
@@ -888,7 +998,7 @@ fn choice(
     let background = rgb(if selected {
         COLOR_SETUP_SELECTED
     } else if light {
-        0xf1f1f5
+        crate::design::LIGHT_FIELD
     } else {
         COLOR_FIELD
     });
@@ -896,7 +1006,7 @@ fn choice(
     let text = rgb(if selected {
         0xffffff
     } else if light {
-        0x242428
+        crate::design::LIGHT_TEXT
     } else {
         COLOR_TEXT
     });
@@ -916,7 +1026,7 @@ fn choice(
         .bg(background)
         .hover(move |s| s.bg(hover))
         .transitions(|transition| transition.bg(std::time::Duration::from_millis(140)))
-        .text_size(px(11.0))
+        .text_size(px(13.0))
         .text_color(text)
         .cursor_pointer()
         .child(label)
@@ -1019,7 +1129,11 @@ fn layout_slider(
                         COLOR_SETUP_ACTIVE
                     })
                 } else {
-                    rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED })
+                    rgb(if light {
+                        crate::design::LIGHT_TEXT_MUTED
+                    } else {
+                        COLOR_TEXT_MUTED
+                    })
                 })
                 .child(labels[i]),
         );
@@ -1053,10 +1167,18 @@ fn layout_slider(
                     "/../../assets/icons/arrow-counterclockwise.svg"
                 )))
                 .size(px(16.0))
-                .text_color(rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED }))
+                .text_color(rgb(if light {
+                    crate::design::LIGHT_TEXT_MUTED
+                } else {
+                    COLOR_TEXT_MUTED
+                }))
                 .when(selected != LAYOUT_DEFAULT, |icon| {
                     icon.group_hover(reset_group, move |style| {
-                        style.text_color(rgb(if light { 0x242428 } else { 0xf5f0ff }))
+                        style.text_color(rgb(if light {
+                            crate::design::LIGHT_TEXT
+                        } else {
+                            0xf5f0ff
+                        }))
                     })
                 }),
         );
@@ -1074,7 +1196,11 @@ fn layout_slider(
                 .child(
                     div()
                         .text_size(px(10.0))
-                        .text_color(rgb(if light { 0x68686e } else { COLOR_SETUP_ACTIVE }))
+                        .text_color(rgb(if light {
+                            crate::design::LIGHT_TEXT_MUTED
+                        } else {
+                            COLOR_SETUP_ACTIVE
+                        }))
                         .child(labels[selected.min(4)]),
                 ),
         )
@@ -1103,7 +1229,11 @@ fn slider_indicator(
     selected: usize,
     light: bool,
 ) -> impl IntoElement {
-    let track = rgb(if light { 0xd5d5da } else { 0x353538 });
+    let track = rgb(if light {
+        crate::design::LIGHT_BORDER
+    } else {
+        0x353538
+    });
     let mut indicator = SliderIndicator::new(state)
         .relative()
         .w_full()
@@ -1173,7 +1303,11 @@ pub(crate) fn action(
     action: impl Fn(&mut MainWindow, &mut Context<MainWindow>) + 'static,
     cx: &mut Context<MainWindow>,
 ) -> impl IntoElement {
-    let border = rgb(if light { 0xd5d5da } else { COLOR_BORDER });
+    let border = rgb(if light {
+        crate::design::LIGHT_BORDER
+    } else {
+        COLOR_BORDER
+    });
     let background = rgb(if primary {
         COLOR_SETUP_PRIMARY
     } else if light {
@@ -1188,7 +1322,11 @@ pub(crate) fn action(
     } else {
         COLOR_HOVER
     });
-    let text = rgb(if light { 0x242428 } else { COLOR_TEXT });
+    let text = rgb(if light {
+        crate::design::LIGHT_TEXT
+    } else {
+        COLOR_TEXT
+    });
     div()
         .id(format!("onboarding-action-{label}"))
         .role(gpui::Role::Button)
@@ -1199,7 +1337,7 @@ pub(crate) fn action(
         .items_center()
         .justify_center()
         .gap(px(7.0))
-        .rounded(px(if primary { 7.0 } else { SETUP_CONTROL_RADIUS }))
+        .rounded(px(SETUP_CONTROL_RADIUS))
         .border_1()
         .border_color(if primary {
             rgb(COLOR_SETUP_PRIMARY)
@@ -1211,7 +1349,7 @@ pub(crate) fn action(
         .active(move |s| s.bg(if primary { rgb(0xd0d0d4) } else { hover }))
         .focus_visible(move |s| s.border_color(rgb(COLOR_SETUP_ACTIVE)))
         .transitions(|transition| transition.bg(std::time::Duration::from_millis(140)))
-        .text_size(px(if primary { 13.0 } else { 11.0 }))
+        .text_size(px(if primary { 14.0 } else { 12.0 }))
         .when(primary, |style| style.font_semibold())
         .text_color(if primary {
             rgb(COLOR_SETUP_PRIMARY_TEXT)

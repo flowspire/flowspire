@@ -14,6 +14,8 @@ See [Phase 2 implementation status](PHASE_2_STATUS.md) for the local declarative
 
 ## Architecture
 
+- [Design guide](DESIGN_GUIDE.md) — visual direction and conventions for the native interface.
+
 - [Core architecture](architecture/CORE_ARCHITECTURE.md) — platform responsibilities, private/public boundaries, target repository shape, and migration from today's shell.
 - [Extension lifecycle](architecture/EXTENSION_LIFECYCLE.md) — distinct discovery, install, enable, run, update, failure, and uninstall states.
 - [Security model](architecture/SECURITY_MODEL.md) — threat model, Wasm recommendation, permissions, integrity, and failure limits.

@@ -299,19 +299,19 @@ impl Render for MainWindow {
         let content_background = gpui::rgb(if welcome_active {
             0x080511
         } else if light_theme {
-            0xf7f7f9
+            crate::design::LIGHT_FRAME
         } else {
             COLOR_FRAME
         });
         let frame_background = gpui::rgb(if welcome_active {
             0x080511
         } else if light_theme {
-            0xe9e9ee
+            crate::design::LIGHT_WORKSPACE
         } else {
             COLOR_WORKSPACE
         });
         let outline = gpui::rgb(if light_theme {
-            0xcacacf
+            crate::design::LIGHT_OUTLINE
         } else {
             COLOR_WORKSPACE_OUTLINE
         });
@@ -377,13 +377,15 @@ impl Render for MainWindow {
         div()
             .id("flowspire-root")
             .size_full()
+            .font_family(crate::design::UI_FONT)
+            .text_size(px(14.0))
             .relative()
             .p(px(WINDOW_FRAME_INSET))
             .flex()
             .flex_col()
             .bg(frame_background)
             .text_color(if light_theme {
-                gpui::rgb(0x242428)
+                gpui::rgb(crate::design::LIGHT_TEXT)
             } else {
                 gpui::rgb(COLOR_TEXT)
             })
@@ -411,12 +413,12 @@ impl MainWindow {
         setup_active: bool,
     ) -> impl IntoElement {
         let chrome_text = gpui::rgb(if self.preferences.light_theme() && !setup_active {
-            0x68686e
+            crate::design::LIGHT_TEXT_MUTED
         } else {
             COLOR_TEXT
         });
         let chrome_hover = gpui::rgb(if self.preferences.light_theme() && !setup_active {
-            0xdcdce2
+            crate::design::LIGHT_BORDER
         } else {
             COLOR_HOVER
         });

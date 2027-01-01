@@ -453,11 +453,27 @@ impl MainWindow {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let light = self.preferences.light_theme();
-        let text = rgb(if light { 0x242428 } else { COLOR_TEXT });
-        let muted = rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED });
-        let surface = rgb(if light { 0xe9e9ee } else { 0x171719 });
+        let text = rgb(if light {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        });
+        let muted = rgb(if light {
+            crate::design::LIGHT_TEXT_MUTED
+        } else {
+            COLOR_TEXT_MUTED
+        });
+        let surface = rgb(if light {
+            crate::design::LIGHT_WORKSPACE
+        } else {
+            crate::design::COLOR_WORKSPACE
+        });
         let selected = rgb(if light { 0xffffff } else { COLOR_SELECTED });
-        let hover = rgb(if light { 0xdcdce2 } else { COLOR_HOVER });
+        let hover = rgb(if light {
+            crate::design::LIGHT_BORDER
+        } else {
+            COLOR_HOVER
+        });
         let can_back = self.workspace_bar.tabs[self.workspace_bar.active].position > 0;
         let tab = &self.workspace_bar.tabs[self.workspace_bar.active];
         let can_forward = tab.position + 1 < tab.history.len();
@@ -735,7 +751,11 @@ impl MainWindow {
                             .gap(px(4.0))
                             .rounded(px(CHROME_CORNER_RADIUS))
                             .overflow_hidden()
-                            .bg(if light { rgb(0xe1e1e7) } else { rgb(0x303136) })
+                            .bg(if light {
+                                rgb(crate::design::LIGHT_SELECTED)
+                            } else {
+                                rgb(crate::design::COLOR_HOVER)
+                            })
                             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
                                 match event.keystroke.key.to_lowercase().as_str() {
                                     "down" => this.move_search_selection(1, cx),
@@ -832,8 +852,16 @@ impl MainWindow {
             .rounded(px(9.0))
             .border_1()
             .border_color(rgb(COLOR_BORDER))
-            .bg(rgb(if light { 0xffffff } else { 0x29292c }))
-            .text_color(rgb(if light { 0x242428 } else { COLOR_TEXT }))
+            .bg(rgb(if light {
+                0xffffff
+            } else {
+                crate::design::COLOR_CARD
+            }))
+            .text_color(rgb(if light {
+                crate::design::LIGHT_TEXT
+            } else {
+                COLOR_TEXT
+            }))
             .occlude();
         menu = menu.child(
             div()
@@ -844,7 +872,11 @@ impl MainWindow {
                     div()
                         .px(px(8.0))
                         .text_size(px(11.0))
-                        .text_color(rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED }))
+                        .text_color(rgb(if light {
+                            crate::design::LIGHT_TEXT_MUTED
+                        } else {
+                            COLOR_TEXT_MUTED
+                        }))
                         .child("Global search"),
                 )
                 .child(
@@ -874,9 +906,19 @@ impl MainWindow {
                     .py(px(7.0))
                     .rounded(px(6.0))
                     .when(selected, |row| {
-                        row.bg(rgb(if light { 0xe9e9ee } else { COLOR_HOVER }))
+                        row.bg(rgb(if light {
+                            crate::design::LIGHT_WORKSPACE
+                        } else {
+                            COLOR_HOVER
+                        }))
                     })
-                    .hover(|style| style.bg(rgb(if light { 0xe9e9ee } else { COLOR_HOVER })))
+                    .hover(|style| {
+                        style.bg(rgb(if light {
+                            crate::design::LIGHT_WORKSPACE
+                        } else {
+                            COLOR_HOVER
+                        }))
+                    })
                     .cursor_pointer()
                     .flex()
                     .items_center()
@@ -886,7 +928,11 @@ impl MainWindow {
                     .child(
                         div()
                             .text_size(px(11.0))
-                            .text_color(rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED }))
+                            .text_color(rgb(if light {
+                                crate::design::LIGHT_TEXT_MUTED
+                            } else {
+                                COLOR_TEXT_MUTED
+                            }))
                             .child(result.category),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {

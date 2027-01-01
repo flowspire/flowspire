@@ -215,10 +215,10 @@ impl MainWindow {
                 div()
                     .mt(px(23.0))
                     .text_size(px(11.0))
-                    .letter_spacing(px(2.0))
+
                     .font_semibold()
                     .text_color(rgb(COLOR_ACCENT_TEXT))
-                    .child("YOUR EXTENSION WORKSPACE"),
+                    .child("Your extension workspace"),
             )
             .child(self.welcome_heading())
             .child(
@@ -285,7 +285,7 @@ impl MainWindow {
                     .font_semibold()
                     .text_color(rgb(
                         if self.welcome_dismissed && self.preferences.light_theme() {
-                            0x242428
+                            crate::design::LIGHT_TEXT
                         } else {
                             0xf5f0ff
                         },

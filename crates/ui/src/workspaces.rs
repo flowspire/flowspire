@@ -8,6 +8,7 @@ use std::{
 
 use gpui::prelude::*;
 use gpui::{div, px, rgb, rgba, svg, AnyElement, Context, Entity, IntoElement, Window};
+use gpui_kit::base::StyledExt;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::scroll::ScrollableElement;
 use serde::{Deserialize, Serialize};
@@ -406,7 +407,11 @@ impl MainWindow {
 
     pub(crate) fn workspace_switcher_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let light = self.preferences.light_theme();
-        let muted = rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED });
+        let muted = rgb(if light {
+            crate::design::LIGHT_TEXT_MUTED
+        } else {
+            COLOR_TEXT_MUTED
+        });
         let open = self.workspaces.panel == Panel::Switcher;
         div()
             .id("workspace-switcher")
@@ -423,9 +428,19 @@ impl MainWindow {
             .text_size(px(12.0))
             .text_color(muted)
             .when(open, |button| {
-                button.bg(rgb(if light { 0xdcdce2 } else { COLOR_HOVER }))
+                button.bg(rgb(if light {
+                    crate::design::LIGHT_BORDER
+                } else {
+                    COLOR_HOVER
+                }))
             })
-            .hover(|style| style.bg(rgb(if light { 0xdcdce2 } else { COLOR_HOVER })))
+            .hover(|style| {
+                style.bg(rgb(if light {
+                    crate::design::LIGHT_BORDER
+                } else {
+                    COLOR_HOVER
+                }))
+            })
             .cursor_pointer()
             .child(
                 svg()
@@ -466,11 +481,27 @@ impl MainWindow {
             return None;
         }
         let light = self.preferences.light_theme();
-        let foreground = rgb(if light { 0x242428 } else { COLOR_TEXT });
-        let muted = rgb(if light { 0x68686e } else { COLOR_TEXT_MUTED });
+        let foreground = rgb(if light {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        });
+        let muted = rgb(if light {
+            crate::design::LIGHT_TEXT_MUTED
+        } else {
+            COLOR_TEXT_MUTED
+        });
         let background = rgb(if light { 0xffffff } else { 0x29292c });
-        let hover = rgb(if light { 0xe9e9ee } else { COLOR_HOVER });
-        let border = rgb(if light { 0xcacacf } else { COLOR_BORDER });
+        let hover = rgb(if light {
+            crate::design::LIGHT_WORKSPACE
+        } else {
+            COLOR_HOVER
+        });
+        let border = rgb(if light {
+            crate::design::LIGHT_OUTLINE
+        } else {
+            COLOR_BORDER
+        });
         let action = |label: String, action: Action, selected: bool| {
             let icon = match action {
                 Action::Select(id) => self
@@ -619,7 +650,11 @@ impl MainWindow {
                     .text_size(px(13.0))
                     .text_color(foreground)
                     .when(primary, |button| {
-                        button.bg(if light { rgb(0xe9e9ee) } else { rgb(0x35363d) })
+                        button.bg(if light {
+                            rgb(crate::design::LIGHT_WORKSPACE)
+                        } else {
+                            rgb(0x35363d)
+                        })
                     })
                     .hover(|button| {
                         if danger {
@@ -638,7 +673,11 @@ impl MainWindow {
             div()
                 .size(px(size))
                 .rounded(px(size / 2.0))
-                .bg(if light { rgb(0xe9e9ee) } else { rgb(0x35363d) })
+                .bg(if light {
+                    rgb(crate::design::LIGHT_WORKSPACE)
+                } else {
+                    rgb(0x35363d)
+                })
                 .flex()
                 .items_center()
                 .justify_center()
@@ -657,7 +696,11 @@ impl MainWindow {
                 .items_center()
                 .justify_center()
                 .rounded(px(6.0))
-                .bg(if light { rgb(0xdcdce2) } else { rgb(0x242428) })
+                .bg(if light {
+                    rgb(crate::design::LIGHT_BORDER)
+                } else {
+                    rgb(crate::design::LIGHT_TEXT)
+                })
                 .cursor_pointer()
                 .aria_label(label)
                 .hover(|button| {
@@ -688,7 +731,12 @@ impl MainWindow {
                                 .size(px(32.0))
                                 .text_color(muted),
                         )
-                        .child(div().text_size(px(22.0)).child("Workspaces"))
+                        .child(
+                            div()
+                                .text_size(px(24.0))
+                                .font_semibold()
+                                .child("Workspaces"),
+                        )
                         .child(
                             div()
                                 .text_size(px(13.0))
@@ -721,7 +769,11 @@ impl MainWindow {
                             .border_color(border)
                             .bg(hover)
                             .hover(|card| {
-                                card.bg(if light { rgb(0xdcdce2) } else { rgb(0x35363d) })
+                                card.bg(if light {
+                                    rgb(crate::design::LIGHT_BORDER)
+                                } else {
+                                    rgb(0x35363d)
+                                })
                             })
                             .flex()
                             .flex_col()
@@ -850,11 +902,13 @@ impl MainWindow {
                             .items_center()
                             .gap(px(10.0))
                             .child(avatar(self.workspaces.selected_icon, 72.0, 32.0))
-                            .child(div().text_size(px(22.0)).child(if id.is_some() {
-                                "Edit workspace"
-                            } else {
-                                "New workspace"
-                            })),
+                            .child(div().text_size(px(24.0)).font_semibold().child(
+                                if id.is_some() {
+                                    "Edit workspace"
+                                } else {
+                                    "New workspace"
+                                },
+                            )),
                     )
                     .child(
                         div().w_full().flex().flex_col().items_center().child(
@@ -873,7 +927,11 @@ impl MainWindow {
                                         .rounded(px(8.0))
                                         .border_1()
                                         .border_color(border)
-                                        .bg(if light { rgb(0xe9e9ee) } else { rgb(0x35363d) })
+                                        .bg(if light {
+                                            rgb(crate::design::LIGHT_WORKSPACE)
+                                        } else {
+                                            rgb(0x35363d)
+                                        })
                                         .child(
                                             Input::new(&self.workspaces.name_input)
                                                 .appearance(false)
@@ -931,7 +989,12 @@ impl MainWindow {
                             .items_center()
                             .gap(px(10.0))
                             .child(avatar(icon, 72.0, 32.0))
-                            .child(div().text_size(px(22.0)).child("Delete workspace"))
+                            .child(
+                                div()
+                                    .text_size(px(24.0))
+                                    .font_semibold()
+                                    .child("Delete workspace"),
+                            )
                             .child(
                                 div()
                                     .text_size(px(16.0))
