@@ -607,7 +607,7 @@ impl ExtensionsPage {
                     .gap(px(8.0))
                     .rounded(px(8.0))
                     .border_1()
-                    .border_color(rgb(0x414147))
+                    .border_color(border)
                     .bg(input_surface)
                     .child(
                         svg()
@@ -717,7 +717,7 @@ impl ExtensionsPage {
             .when(self.onboarding, |style| style.rounded(px(7.0)))
             .border_1()
             .border_color(if selected && self.onboarding {
-                rgb(0x48484e)
+                selected_surface
             } else {
                 rgba(0x00000000)
             })
@@ -729,7 +729,7 @@ impl ExtensionsPage {
                 rgba(0x00000000)
             })
             .hover(|style| style.bg(selected_surface))
-            .focus_visible(|style| style.border_color(rgb(0x707078)))
+            .focus_visible(|style| style.border_color(foreground))
             .text_size(px(12.0))
             .text_color(if selected { foreground } else { secondary })
             .cursor_pointer()
@@ -851,7 +851,11 @@ impl ExtensionsPage {
             })
             .text_size(px(12.0))
             .text_color(if is_installed {
-                rgb(COLOR_SUCCESS)
+                rgb(if self.light {
+                    crate::design::LIGHT_SUCCESS
+                } else {
+                    COLOR_SUCCESS
+                })
             } else {
                 foreground
             })
@@ -1095,7 +1099,7 @@ impl ExtensionsPage {
                             .left(px(0.0))
                             .size_full()
                             .rounded(px(CONTAINER_CORNER_RADIUS))
-                            .bg(rgba(0x141619e0)),
+                            .bg(rgba(0x131418f2)),
                     ),
             );
         }
@@ -1139,7 +1143,21 @@ impl ExtensionsPage {
                         )) as &[u8]
                     })
                     .size(px(17.0))
-                    .text_color(rgb(text)),
+                    .text_color(rgb(if downloading {
+                        if self.light && extension.background_url.is_none() {
+                            crate::design::LIGHT_PROGRESS
+                        } else {
+                            crate::design::COLOR_PROGRESS
+                        }
+                    } else if is_installed {
+                        if self.light && extension.background_url.is_none() {
+                            crate::design::LIGHT_SUCCESS
+                        } else {
+                            COLOR_SUCCESS
+                        }
+                    } else {
+                        text
+                    })),
             )
             .when(!is_installed && !downloading, |button| {
                 button.on_click(

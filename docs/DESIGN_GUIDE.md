@@ -2,7 +2,7 @@
 
 ## Direction
 
-Use the supplied reference as inspiration for a calm, polished desktop interface. The reference pairs charcoal surfaces, softly rounded panels, clear white headings, muted secondary information, and evenly spaced icon-and-label rows. Green communicates success and amber communicates work in progress. Keep the workspace quiet enough for its content to stand out.
+Use the supplied reference for a calm, polished desktop interface. Its charcoal panel sits against a light gray surround, with soft gray action surfaces, white headings, gray icons and muted secondary information. Green communicates success and amber communicates work in progress. Keep the workspace quiet enough for its content to stand out.
 
 ## Color
 
@@ -10,17 +10,20 @@ Use the shared tokens in `crates/ui/src/design.rs` for native UI. The dark palet
 
 | Role | Dark | Light |
 | --- | --- | --- |
-| Workspace | #141619 | #E9EBEF |
-| Frame | #1B1E22 | #F5F6F8 |
-| Card | #23272C | #FFFFFF |
-| Field | #181B1F | #EEF0F3 |
-| Hover | #2C3036 | #E5E8ED |
-| Selected | #343941 | #E0E4EA |
-| Border | #383D44 | #D2D6DD |
-| Text | #F0F1F3 | #20242A |
-| Secondary text | #A2A7B0 | #59616D |
+| Workspace / card | #131418 | #E4E5EA / #FFFFFF |
+| Frame | #1B1D22 | #F5F6F8 |
+| Field | #191A1E | #EEF0F3 |
+| Hover | #2D3038 | #E5E8ED |
+| Selected / action | #25282F | #E0E4EA |
+| Border | #292C33 | #D2D6DD |
+| Outline / keycap | #3B3D49 | #B9C0CA |
+| Text | #E9EAEE | #20242A |
+| Secondary text | #9295A0 | #59616D |
+| Icons | #A2A5AE | #59616D |
+| Success | #46CE82 | #167344 |
+| Progress | #F4B741 | #865600 |
 
-Use the user's accent preference for emphasis and focus. Reserve status colors for meaningful states and accompany them with a label or icon. Check contrast on both themes and on image-backed cards.
+Use neutral gray surfaces for selection and actions. Use the user's accent preference for small points of emphasis. Reserve status colors for meaningful states and accompany them with a label or icon. Keep decorative card imagery subdued with a charcoal overlay. Check contrast on both themes and on image-backed cards.
 
 ## Type and spacing
 

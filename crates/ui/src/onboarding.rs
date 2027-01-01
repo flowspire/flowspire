@@ -107,14 +107,18 @@ impl MainWindow {
         for (index, label) in step_names.iter().enumerate() {
             let current = index == step;
             let complete = index < step;
-            let connector = rgb(if light { 0xcacbd3 } else { 0x303034 });
+            let connector = rgb(if light {
+                crate::design::LIGHT_BORDER
+            } else {
+                COLOR_BORDER
+            });
             let completed_color = rgb(if light {
                 COLOR_ACCENT_SELECTED
             } else {
                 COLOR_ACCENT_TEXT
             });
             let completed_line = rgb(if light {
-                0x9278bf
+                crate::design::LIGHT_OUTLINE
             } else {
                 COLOR_ACCENT_SELECTED
             });
@@ -530,7 +534,11 @@ impl MainWindow {
                     .items_center()
                     .gap(px(12.0))
                     .rounded(px(SETUP_CARD_RADIUS))
-                    .bg(rgb(if light { 0xeee8fa } else { 0x292239 }))
+                    .bg(rgb(if light {
+                        crate::design::LIGHT_FIELD
+                    } else {
+                        COLOR_FRAME
+                    }))
                     .child(
                         div()
                             .size(px(34.0))
@@ -539,7 +547,11 @@ impl MainWindow {
                             .items_center()
                             .justify_center()
                             .rounded(px(17.0))
-                            .bg(rgb(COLOR_ACCENT_SELECTED))
+                            .bg(rgb(if light {
+                                crate::design::LIGHT_SELECTED
+                            } else {
+                                COLOR_ACCENT_SELECTED
+                            }))
                             .child(
                                 svg()
                                     .data(include_bytes!(concat!(
@@ -547,7 +559,11 @@ impl MainWindow {
                                         "/../../assets/icons/checkmark.svg"
                                     )))
                                     .size(px(18.0))
-                                    .text_color(rgb(0xffffff)),
+                                    .text_color(rgb(if light {
+                                        crate::design::LIGHT_SUCCESS
+                                    } else {
+                                        crate::design::COLOR_SUCCESS
+                                    })),
                             ),
                     )
                     .child(
@@ -559,14 +575,18 @@ impl MainWindow {
                                 div()
                                     .text_size(px(14.0))
                                     .font_semibold()
-                                    .text_color(rgb(if light { 0x34234f } else { COLOR_TEXT }))
+                                    .text_color(rgb(if light {
+                                        crate::design::LIGHT_TEXT
+                                    } else {
+                                        COLOR_TEXT
+                                    }))
                                     .child("Your workspace is ready"),
                             )
                             .child(
                                 div()
                                     .text_size(px(14.0))
                                     .text_color(rgb(if light {
-                                        0x635475
+                                        crate::design::LIGHT_TEXT_MUTED
                                     } else {
                                         COLOR_ACCENT_TEXT
                                     }))

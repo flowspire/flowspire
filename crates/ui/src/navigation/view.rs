@@ -103,6 +103,11 @@ impl Navigation {
         } else {
             COLOR_TEXT_MUTED
         });
+        let icon_color = rgb(if light {
+            crate::design::LIGHT_TEXT_MUTED
+        } else {
+            crate::design::COLOR_ICON
+        });
         let border = rgb(if light {
             crate::design::LIGHT_BORDER
         } else {
@@ -177,7 +182,7 @@ impl Navigation {
                 &item.label,
                 NAVIGATION_ITEMS[0].1,
                 active == index + 2,
-                secondary,
+                icon_color,
                 accent,
                 selected_surface,
                 hover_surface,
@@ -192,7 +197,7 @@ impl Navigation {
                 NAVIGATION_ITEMS[EXTENSIONS_INDEX].0,
                 NAVIGATION_ITEMS[EXTENSIONS_INDEX].1,
                 active == EXTENSIONS_INDEX,
-                secondary,
+                icon_color,
                 accent,
                 selected_surface,
                 hover_surface,
@@ -203,7 +208,7 @@ impl Navigation {
                 NAVIGATION_ITEMS[1].0,
                 NAVIGATION_ITEMS[1].1,
                 active == 1,
-                secondary,
+                icon_color,
                 accent,
                 selected_surface,
                 hover_surface,
