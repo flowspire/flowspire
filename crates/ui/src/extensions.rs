@@ -330,16 +330,36 @@ impl ExtensionsPage {
 
 impl Render for ExtensionsPage {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let foreground = rgb(if self.light { 0x242428 } else { COLOR_TEXT });
+        let foreground = rgb(if self.light {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        });
         let secondary = rgb(if self.light {
             0x65656d
         } else {
             COLOR_TEXT_MUTED
         });
-        let border = rgb(if self.light { 0xdcdce2 } else { COLOR_BORDER });
-        let surface = rgb(if self.light { 0xffffff } else { COLOR_CARD });
-        let input_surface = rgb(if self.light { 0xf0f0f3 } else { COLOR_FIELD });
-        let selected_surface = rgb(if self.light { 0xe7e7ec } else { COLOR_SELECTED });
+        let border = rgb(if self.light {
+            crate::design::LIGHT_BORDER
+        } else {
+            COLOR_BORDER
+        });
+        let surface = rgb(if self.light {
+            crate::design::LIGHT_CARD
+        } else {
+            COLOR_CARD
+        });
+        let input_surface = rgb(if self.light {
+            crate::design::LIGHT_FIELD
+        } else {
+            COLOR_FIELD
+        });
+        let selected_surface = rgb(if self.light {
+            crate::design::LIGHT_SELECTED
+        } else {
+            COLOR_SELECTED
+        });
 
         let content = if let Some(extension) = self
             .selected_extension
@@ -405,14 +425,14 @@ impl ExtensionsPage {
         let categories = &self.categories;
         let count = extensions.len();
         let available_width = self.workspace_width.max(220.0);
-        let columns_for_target = ((available_width + 12.0) / 470.0).round().max(1.0) as usize;
-        let max_columns = ((available_width + 12.0) / 310.0).floor().max(1.0) as usize;
+        let columns_for_target = ((available_width + 16.0) / 470.0).round().max(1.0) as usize;
+        let max_columns = ((available_width + 16.0) / 310.0).floor().max(1.0) as usize;
         let columns = count
             .max(1)
             .min(columns_for_target.max(1))
             .min(max_columns.max(1)) as u16;
-        let card_width = (available_width - 12.0 * (columns as f32 - 1.0)) / columns as f32;
-        let mut cards = div().w_full().flex().flex_wrap().gap(px(12.0));
+        let card_width = (available_width - 16.0 * (columns as f32 - 1.0)) / columns as f32;
+        let mut cards = div().w_full().flex().flex_wrap().gap(px(16.0));
         if self.loading && count == 0 {
             cards = cards.child(
                 div()
@@ -502,8 +522,8 @@ impl ExtensionsPage {
                 page.child(
                     div()
                         .w_full()
-                        .h(px(42.0))
-                        .mb(px(12.0))
+                        .h(px(48.0))
+                        .mb(px(16.0))
                         .flex()
                         .items_center()
                         .justify_between()
@@ -516,14 +536,14 @@ impl ExtensionsPage {
                                 .gap(px(8.0))
                                 .child(
                                     div()
-                                        .text_size(px(17.0))
+                                        .text_size(px(24.0))
                                         .font_semibold()
                                         .text_color(foreground)
                                         .child("Extensions"),
                                 )
                                 .child(
                                     div()
-                                        .text_size(px(12.0))
+                                        .text_size(px(14.0))
                                         .text_color(secondary)
                                         .child("/ Marketplace"),
                                 ),
@@ -1008,6 +1028,16 @@ impl ExtensionsPage {
     ) -> impl IntoElement {
         let id = extension.id.clone();
         let downloading = self.downloading.contains(&id);
+        let text = if self.light && extension.background_url.is_none() {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        };
+        let muted = if self.light && extension.background_url.is_none() {
+            crate::design::LIGHT_TEXT_MUTED
+        } else {
+            COLOR_TEXT_MUTED
+        };
         let logo = if let Some(logo_url) = &extension.logo_url {
             img(logo_url.clone())
                 .size(px(36.0))
@@ -1039,7 +1069,7 @@ impl ExtensionsPage {
             .min_w_0()
             .relative()
             .overflow_hidden()
-            .rounded(px(12.0))
+            .rounded(px(CONTAINER_CORNER_RADIUS))
             .border_1()
             .border_color(border)
             .bg(surface);
@@ -1050,12 +1080,12 @@ impl ExtensionsPage {
                     .top(px(0.0))
                     .left(px(0.0))
                     .size_full()
-                    .rounded(px(12.0))
+                    .rounded(px(CONTAINER_CORNER_RADIUS))
                     .overflow_hidden()
                     .child(
                         img(background_url.clone())
                             .size_full()
-                            .rounded(px(12.0))
+                            .rounded(px(CONTAINER_CORNER_RADIUS))
                             .object_fit(gpui::ObjectFit::Cover),
                     )
                     .child(
@@ -1064,8 +1094,8 @@ impl ExtensionsPage {
                             .top(px(0.0))
                             .left(px(0.0))
                             .size_full()
-                            .rounded(px(12.0))
-                            .bg(rgba(0x141418a8)),
+                            .rounded(px(CONTAINER_CORNER_RADIUS))
+                            .bg(rgba(0x141619e0)),
                     ),
             );
         }
@@ -1086,7 +1116,12 @@ impl ExtensionsPage {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(px(7.0))
+            .rounded(px(CONTROL_CORNER_RADIUS))
+            .bg(rgb(if self.light && extension.background_url.is_none() {
+                crate::design::LIGHT_FIELD
+            } else {
+                COLOR_FIELD
+            }))
             .when(!is_installed && !downloading, |button| {
                 button.cursor_pointer()
             })
@@ -1104,21 +1139,21 @@ impl ExtensionsPage {
                         )) as &[u8]
                     })
                     .size(px(17.0))
-                    .text_color(rgb(COLOR_TEXT)),
+                    .text_color(rgb(text)),
             )
             .when(!is_installed && !downloading, |button| {
                 button.on_click(
                     cx.listener(move |this, _, _, cx| this.download_extension(id.clone(), cx)),
                 )
             });
-        let content_width = (card_width - 34.0).max(120.0);
+        let content_width = (card_width - 42.0).max(120.0);
         card.child(
             div()
                 .relative()
                 .w(px(card_width))
                 .min_w(px(card_width))
-                .min_h(px(168.0))
-                .p(px(14.0))
+                .min_h(px(184.0))
+                .p(px(20.0))
                 .flex()
                 .flex_col()
                 .justify_between()
@@ -1139,7 +1174,7 @@ impl ExtensionsPage {
                         .min_w(px(content_width))
                         .flex()
                         .flex_col()
-                        .gap(px(5.0))
+                        .gap(px(8.0))
                         .child(
                             div()
                                 .w(px(content_width))
@@ -1147,16 +1182,16 @@ impl ExtensionsPage {
                                 .text_size(px(17.0))
                                 .line_height(px(23.0))
                                 .font_semibold()
-                                .text_color(rgb(COLOR_TEXT))
+                                .text_color(rgb(text))
                                 .child(extension.name.clone()),
                         )
                         .child(
                             div()
                                 .w(px(content_width))
                                 .min_w(px(content_width))
-                                .text_size(px(13.0))
-                                .line_height(px(19.0))
-                                .text_color(rgb(0xd0d0d8))
+                                .text_size(px(14.0))
+                                .line_height(px(21.0))
+                                .text_color(rgb(muted))
                                 .child(extension.description.clone()),
                         ),
                 )
@@ -1164,8 +1199,8 @@ impl ExtensionsPage {
                     div()
                         .w(px(content_width))
                         .min_w(px(content_width))
-                        .text_size(px(11.0))
-                        .text_color(rgb(COLOR_TEXT_MUTED))
+                        .text_size(px(12.0))
+                        .text_color(rgb(muted))
                         .child(format!("{} · v{}", extension.author, extension.version)),
                 ),
         )
@@ -1181,7 +1216,7 @@ fn card_corner_mask(background: gpui::Rgba) -> impl IntoElement {
             let top = bounds.origin.y.as_f32();
             let right = left + bounds.size.width.as_f32();
             let bottom = top + bounds.size.height.as_f32();
-            let radius = 12.0;
+            let radius = CONTAINER_CORNER_RADIUS;
             let mut corners = PathBuilder::fill();
             for (x, y, dx, dy) in [
                 (left, top, 1.0, 1.0),

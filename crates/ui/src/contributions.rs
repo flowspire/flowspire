@@ -1,10 +1,11 @@
 use flowspire_contributions::{Descriptor, Navigation, Registry, SettingControl};
 use gpui::prelude::*;
 use gpui::{div, px, rgb, AnyElement, Context, IntoElement, Styled};
+use gpui_kit::base::StyledExt;
 use gpui_kit::component::scroll::ScrollableElement;
 use std::sync::Arc;
 
-use crate::design::{COLOR_BORDER, COLOR_FRAME, COLOR_TEXT, COLOR_TEXT_MUTED};
+use crate::design::{COLOR_BORDER, COLOR_FRAME, COLOR_TEXT};
 use crate::window::MainWindow;
 
 pub(crate) struct ContributionState {
@@ -142,10 +143,15 @@ impl MainWindow {
                 .size_full()
                 .flex()
                 .flex_col()
-                .child(button("Back to Settings", cx, |this, cx| {
-                    this.contributions.selected_settings = None;
-                    cx.notify();
-                }))
+                .child(button(
+                    self.preferences.light_theme(),
+                    "Back to Settings",
+                    cx,
+                    |this, cx| {
+                        this.contributions.selected_settings = None;
+                        cx.notify();
+                    },
+                ))
                 .child(
                     div()
                         .flex_1()
@@ -160,7 +166,7 @@ impl MainWindow {
             .flex_col()
             .gap(px(12.0))
             .p(px(20.0))
-            .child(div().text_size(px(22.0)).child("Settings"))
+            .child(div().text_size(px(24.0)).font_semibold().child("Settings"))
             .child(div().text_size(px(16.0)).child("Extension settings"));
         let settings = registry.settings();
         if settings.is_empty() {
@@ -172,10 +178,15 @@ impl MainWindow {
         }
         for (owner, settings) in settings {
             let page = settings.page;
-            content = content.child(button(&settings.title, cx, move |this, cx| {
-                this.contributions.selected_settings = Some((owner.clone(), page.clone()));
-                cx.notify();
-            }));
+            content = content.child(button(
+                self.preferences.light_theme(),
+                &settings.title,
+                cx,
+                move |this, cx| {
+                    this.contributions.selected_settings = Some((owner.clone(), page.clone()));
+                    cx.notify();
+                },
+            ));
         }
 
         div()
@@ -234,7 +245,12 @@ impl MainWindow {
             .flex()
             .flex_col()
             .gap(px(12.0))
-            .child(div().text_size(px(22.0)).child(page.title.clone()));
+            .child(
+                div()
+                    .text_size(px(24.0))
+                    .font_semibold()
+                    .child(page.title.clone()),
+            );
         for paragraph in &page.body {
             content = content.child(div().text_size(px(14.0)).child(paragraph.clone()));
         }
@@ -260,6 +276,7 @@ impl MainWindow {
                     SettingControl::Toggle { label, .. } => {
                         let current = value.as_bool().unwrap_or(false);
                         row = row.child(div().child(label.clone())).child(button(
+                            self.preferences.light_theme(),
                             if current { "On" } else { "Off" },
                             cx,
                             {
@@ -292,15 +309,20 @@ impl MainWindow {
                             } else {
                                 option.clone()
                             };
-                            choices = choices.child(button(&label, cx, move |this, cx| {
-                                this.set_contribution_setting(
-                                    &owner,
-                                    &group,
-                                    &id,
-                                    selected_option.clone().into(),
-                                    cx,
-                                );
-                            }));
+                            choices = choices.child(button(
+                                self.preferences.light_theme(),
+                                &label,
+                                cx,
+                                move |this, cx| {
+                                    this.set_contribution_setting(
+                                        &owner,
+                                        &group,
+                                        &id,
+                                        selected_option.clone().into(),
+                                        cx,
+                                    );
+                                },
+                            ));
                         }
                         row = row.child(choices);
                     }
@@ -337,12 +359,17 @@ impl MainWindow {
             .flex_col()
             .gap(px(12.0))
             .p(px(20.0))
-            .child(div().text_size(px(22.0)).child("Local contributions"));
+            .child(
+                div()
+                    .text_size(px(24.0))
+                    .font_semibold()
+                    .child("Local contributions"),
+            );
         content = content
             .child(div().text_size(px(12.0)).child(
                 "Place declarative JSON descriptors in the extensions/available folder, then refresh. Guest execution is not available."
             ))
-            .child(button("Refresh discovery", cx, |this, cx| this.contribution_action(Action::Refresh, cx)));
+            .child(button(self.preferences.light_theme(), "Refresh discovery", cx, |this, cx| this.contribution_action(Action::Refresh, cx)));
         if let Some(message) = &self.contributions.message {
             content = content.child(div().text_size(px(12.0)).child(message.clone()));
         }
@@ -362,15 +389,21 @@ impl MainWindow {
                         if enabled { "Enabled" } else { "Disabled" }
                     )))
                     .child(button(
+                        self.preferences.light_theme(),
                         if enabled { "Disable" } else { "Enable" },
                         cx,
                         move |this, cx| {
                             this.contribution_action(Action::Enable(id.clone(), !enabled), cx);
                         },
                     ))
-                    .child(button("Remove", cx, move |this, cx| {
-                        this.contribution_action(Action::Remove(remove_id.clone()), cx);
-                    })),
+                    .child(button(
+                        self.preferences.light_theme(),
+                        "Remove",
+                        cx,
+                        move |this, cx| {
+                            this.contribution_action(Action::Remove(remove_id.clone()), cx);
+                        },
+                    )),
             );
         }
         for descriptor in &self.contributions.available {
@@ -389,9 +422,14 @@ impl MainWindow {
                             .flex_1()
                             .child(format!("{} {}", descriptor.name, descriptor.version)),
                     )
-                    .child(button("Install", cx, move |this, cx| {
-                        this.contribution_action(Action::Install(descriptor.clone()), cx);
-                    })),
+                    .child(button(
+                        self.preferences.light_theme(),
+                        "Install",
+                        cx,
+                        move |this, cx| {
+                            this.contribution_action(Action::Install(descriptor.clone()), cx);
+                        },
+                    )),
             );
         }
         div()
@@ -410,21 +448,40 @@ impl MainWindow {
 }
 
 fn button(
+    light: bool,
     label: &str,
     cx: &mut Context<MainWindow>,
     action: impl Fn(&mut MainWindow, &mut Context<MainWindow>) + 'static,
 ) -> impl IntoElement {
     div()
         .id(format!("contribution-action-{label}"))
-        .px(px(10.0))
-        .py(px(6.0))
-        .rounded(px(7.0))
+        .px(px(14.0))
+        .py(px(8.0))
+        .rounded(px(crate::design::CONTROL_CORNER_RADIUS))
         .border_1()
-        .border_color(rgb(COLOR_BORDER))
-        .bg(rgb(COLOR_FRAME))
-        .text_color(rgb(COLOR_TEXT))
-        .text_size(px(12.0))
-        .hover(|style| style.text_color(rgb(COLOR_TEXT_MUTED)))
+        .border_color(rgb(if light {
+            crate::design::LIGHT_BORDER
+        } else {
+            COLOR_BORDER
+        }))
+        .bg(rgb(if light {
+            crate::design::LIGHT_FRAME
+        } else {
+            COLOR_FRAME
+        }))
+        .text_color(rgb(if light {
+            crate::design::LIGHT_TEXT
+        } else {
+            COLOR_TEXT
+        }))
+        .text_size(px(14.0))
+        .hover(move |style| {
+            style.bg(rgb(if light {
+                crate::design::LIGHT_HOVER
+            } else {
+                crate::design::COLOR_HOVER
+            }))
+        })
         .cursor_pointer()
         .child(label.to_owned())
         .on_click(cx.listener(move |this, _, _, cx| action(this, cx)))

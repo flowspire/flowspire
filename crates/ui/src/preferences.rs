@@ -10,8 +10,8 @@ pub(crate) const DENSITY_LABELS: [&str; 5] =
 pub(crate) const SCALE_LABELS: [&str; 5] = ["90%", "95%", "100%", "110%", "115%"];
 pub(crate) const FONT_LABELS: [&str; 5] = ["Small", "Smaller", "Default", "Larger", "Large"];
 pub(crate) const LAYOUT_SCALES: [f32; 5] = [0.9, 0.95, 1.0, 1.1, 1.15];
-pub(crate) const DENSITY_ROWS: [f32; 5] = [27.0, 28.0, 29.0, 32.0, 34.0];
-pub(crate) const FONT_SIZES: [f32; 5] = [11.0, 11.5, 12.0, 12.5, 13.0];
+pub(crate) const DENSITY_ROWS: [f32; 5] = [30.0, 32.0, 34.0, 37.0, 40.0];
+pub(crate) const FONT_SIZES: [f32; 5] = [12.0, 12.5, 13.0, 14.0, 15.0];
 
 #[derive(Clone)]
 pub(crate) struct Preferences {

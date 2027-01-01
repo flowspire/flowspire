@@ -12,6 +12,7 @@ Keep these facts in view:
 - The proposed WebAssembly/Wasmtime execution model is a recommendation to prototype, not a dependency or implemented runtime.
 - Keep changes in the existing owning module when possible. Add domain, persistence, platform, or new crate boundaries when an implemented feature needs them. Avoid empty placeholder modules or crates.
 - Preserve existing user data formats and migration behavior when changing preferences or extension persistence.
+- For visual changes, follow [the design guide](docs/DESIGN_GUIDE.md) and reuse the shared tokens in `crates/ui/src/design.rs`.
 - Update the relevant project documentation when code changes make this map inaccurate.
 
 For build, run, platform, and verification commands, see [DEVELOPMENT.md](DEVELOPMENT.md). Do not claim a native UI or platform check unless it was actually performed on that platform.

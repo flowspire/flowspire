@@ -8,6 +8,8 @@ Flowspire is a native desktop workspace written in Rust. It uses GPUI Community 
 
 The checked-in product is an evolving application shell. It has a custom window frame, a first-run welcome and setup flow, persistent preferences, basic navigation, and an extension catalog. Notes, Projects, Tasks, and Focus are intended as future extension contributions. Settings lists registered extension settings.
 
+The native visual direction and shared styling conventions are documented in [the design guide](docs/DESIGN_GUIDE.md). Shared color, shape and font tokens live in `crates/ui/src/design.rs`.
+
 ## Repository map
 
 ```text
